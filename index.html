@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title id="docTitle">CBT Asesmen — SD 3 Jojo</title>
   <link id="appFavicon" rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/18LaXqcdcU8TtpsSrHqxDppU2rLwb9hMU" />
+  <!-- Google Fonts Universal: Noto Sans Javanese & Noto Naskh Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Javanese:wght@400;600;700&display=swap" />
   <!-- KaTeX CDN (jsDelivr) untuk Penulisan Rumus Matematika ($...$ dan $$...$$) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -147,11 +151,11 @@
 
     body {
       margin: 0;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Javanese', 'Noto Naskh Arabic', sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: calc(16px * var(--font-scale));
-      line-height: 1.6;
+      line-height: 1.65;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -1863,6 +1867,230 @@
     }
 
     /* =========================================================
+       TOOLBAR KONTEKSTUAL ARAB & AKSARA JAWA (RINGKAS & COLLAPSIBLE)
+       ========================================================= */
+    .cbt-script-toolbar {
+      background: #f8fafc;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 7px 9px;
+    }
+
+    .cbt-script-bar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .cbt-script-bar-left,
+    .cbt-script-bar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cbt-script-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-light);
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+
+    .cbt-rtl-toggle-btn {
+      background: #ffffff;
+      color: #334155;
+      border: 1.5px solid #94a3b8;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cbt-rtl-toggle-btn.is-rtl {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #16a34a;
+    }
+
+    .cbt-script-tab-btn {
+      background: #ffffff;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cbt-script-tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .cbt-script-action-btn {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cbt-script-action-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .cbt-script-action-btn.btn-bksp {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .cbt-script-keyboard-body {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .cbt-script-keyboard-body.collapsed {
+      display: none;
+    }
+
+    /* Grid Virtual Keyboard Arab */
+    .cbt-arabic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+      gap: 4px;
+      direction: rtl;
+    }
+
+    .cbt-arabic-harakat-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dotted #cbd5e1;
+      direction: rtl;
+    }
+
+    .cbt-key-ar {
+      font-family: 'Noto Naskh Arabic', 'Segoe UI', serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.35;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 4px;
+      min-height: 34px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .cbt-key-ar:hover,
+    .cbt-key-ar:active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    .cbt-key-ar.key-harakat {
+      background: #fffbeb;
+      border-color: #fde68a;
+      min-width: 34px;
+      font-size: 1.08rem;
+    }
+
+    /* Grid Virtual Keyboard Aksara Jawa (5 Kolom Hanacaraka) */
+    .cbt-javanese-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .cbt-javanese-sandhangan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 4px;
+    }
+
+    .cbt-key-jv {
+      font-family: 'Noto Sans Javanese', 'Segoe UI', sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 4px 3px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.25;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .cbt-key-jv:hover,
+    .cbt-key-jv:active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+    }
+
+    .cbt-key-jv .jv-glyph {
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .cbt-key-jv .jv-latin {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    /* Penyesuaian Kotak Editor Saat Mode Arab (RTL) & Aksara Jawa */
+    .cbt-math-editor {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Javanese', 'Noto Naskh Arabic', sans-serif;
+    }
+
+    .cbt-math-editor[dir="rtl"] {
+      text-align: right;
+      font-family: 'Noto Naskh Arabic', 'Segoe UI', serif;
+      font-size: calc(19px * var(--font-scale));
+      line-height: 2.15;
+    }
+
+    .cbt-math-editor.script-javanese {
+      font-family: 'Noto Sans Javanese', 'Segoe UI', sans-serif;
+      font-size: calc(17.5px * var(--font-scale));
+      line-height: 2.1;
+    }
+
+    .cbt-script-text {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Javanese', 'Noto Naskh Arabic', sans-serif;
+      unicode-bidi: plaintext;
+      line-height: 1.85;
+    }
+
+    /* =========================================================
        MODE CETAK / EKSPOR PDF RESMI (A4)
        ========================================================= */
     #printOnlyContainer {
@@ -3430,20 +3658,51 @@
         const isIsian = s.jenis === 'ISIAN';
         const editorId = `mathEditor_${prefix}_${s.no}`;
         const activeMapel = String(cfg.mapel || s.mapel || (appState.exam && appState.exam.mapel) || previewState.mapel || '');
-        const isMathSubject = /matematika/i.test(activeMapel);
 
-        const toolbarHtml = isMathSubject ? `
-          <div class="cbt-math-toolbar">
-            <button type="button" class="cbt-math-tool-btn btn-frac-trigger" onmousedown="event.preventDefault()" onclick="bukaBuilderPecahanEditor('${editorId}', 'biasa')">+ Pecahan</button>
-            <button type="button" class="cbt-math-tool-btn btn-frac-trigger" onmousedown="event.preventDefault()" onclick="bukaBuilderPecahanEditor('${editorId}', 'campuran')">+ Pecahan Campuran</button>
-            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '×')" title="Kali">×</button>
-            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '÷')" title="Bagi">÷</button>
-            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '=')" title="Sama dengan">=</button>
-            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '²')" title="Pangkat dua">²</button>
-            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '³')" title="Pangkat tiga">³</button>
-            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '√')" title="Akar kuadrat">√</button>
-          </div>
-          <div class="cbt-frac-builder" id="${editorId}_builder"></div>` : '';
+        const isMathSubject = /matematika/i.test(activeMapel);
+        const isArabicSubject = /pai|agama\s*islam|arab/i.test(activeMapel);
+        const isJavaneseSubject = /jawa/i.test(activeMapel);
+
+        let toolbarHtml = '';
+        let editorDirAttr = '';
+        let editorStyleAttr = '';
+        let editorExtraClass = '';
+        let placeholderText = isIsian ? 'Tulis jawaban singkat di sini...' : 'Tuliskan jawaban uraian Anda secara lengkap di sini...';
+        let helperTipText = '💡 Tips: Periksa kembali ejaan dan kelengkapan jawaban sebelum berpindah ke nomor berikutnya.';
+
+        if (isMathSubject) {
+          toolbarHtml = `
+            <div class="cbt-math-toolbar">
+              <button type="button" class="cbt-math-tool-btn btn-frac-trigger" onmousedown="event.preventDefault()" onclick="bukaBuilderPecahanEditor('${editorId}', 'biasa')">+ Pecahan</button>
+              <button type="button" class="cbt-math-tool-btn btn-frac-trigger" onmousedown="event.preventDefault()" onclick="bukaBuilderPecahanEditor('${editorId}', 'campuran')">+ Pecahan Campuran</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '+')" title="Tambah (+)">+</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '-')" title="Kurang (−)">−</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '×')" title="Kali (×)">×</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '÷')" title="Bagi (÷)">÷</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '=')" title="Sama dengan (=)">=</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '²')" title="Pangkat dua (²)">²</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '³')" title="Pangkat tiga (³)">³</button>
+              <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '√')" title="Akar kuadrat (√)">√</button>
+            </div>
+            <div class="cbt-frac-builder" id="${editorId}_builder"></div>`;
+          placeholderText = isIsian
+            ? 'Tulis jawaban di sini... (ketik 1/2 lalu spasi untuk pecahan susun)'
+            : 'Tulis penjelasan jawaban di sini... (ketik 2 1/4 lalu spasi untuk pecahan susun)';
+          helperTipText = '💡 Tips: Ketik pecahan seperti <code>1/2</code> atau <code>2 1/4</code> lalu tekan <strong>Spasi</strong>, <strong>Enter</strong>, atau tanda <strong>+</strong>, <strong>-</strong>, <strong>=</strong> untuk mengubahnya otomatis menjadi pecahan susun.';
+        } else if (isArabicSubject) {
+          const hasLatinOnly = val.trim() !== '' && !/[\u0600-\u06FF]/.test(val);
+          const initRtl = !hasLatinOnly;
+          editorDirAttr = `dir="${initRtl ? 'rtl' : 'ltr'}"`;
+          editorStyleAttr = `style="text-align:${initRtl ? 'right' : 'left'};"`;
+          toolbarHtml = bangunToolbarArabHtml(editorId, initRtl);
+          placeholderText = isIsian ? 'اكتب الإجابة هنا... / Ketik jawaban di sini...' : 'اكتب الإجابة بالتفصيل هنا... / Tuliskan jawaban uraian di sini...';
+          helperTipText = '💡 Tips: Gunakan tombol huruf Hijaiyah & Harakat di atas, atau klik tombol <strong>[ Mode Arab: Kanan ke Kiri (RTL) ]</strong> untuk beralih antara tulisan Arab dan Latin.';
+        } else if (isJavaneseSubject) {
+          editorExtraClass = 'script-javanese';
+          toolbarHtml = bangunToolbarJawaHtml(editorId);
+          placeholderText = isIsian ? 'ꦠꦸꦭꦶꦱ꧀ꦮꦁꦱꦸꦭꦤ꧀... / Ketik jawaban Aksara Jawa atau Latin...' : 'ꦠꦸꦭꦶꦱ꧀ꦮꦁꦱꦸꦭꦤ꧀ꦗꦁꦏꦼꦥ꧀... / Tuliskan jawaban uraian Aksara Jawa atau Latin...';
+          helperTipText = '💡 Tips: Pilih tab <strong>Aksara Nglegena</strong> atau <strong>Sandhangan &amp; Tanda Baca</strong> untuk menyisipkan Aksara Jawa tepat di posisi kursor.';
+        }
 
         html += `
           <div class="form-group">
@@ -3451,13 +3710,15 @@
             <div class="cbt-math-editor-wrap">
               ${toolbarHtml}
               <div id="${editorId}"
-                class="cbt-math-editor ${isIsian ? 'mode-isian' : 'mode-uraian'}"
+                class="cbt-math-editor ${isIsian ? 'mode-isian' : 'mode-uraian'} ${editorExtraClass}"
+                ${editorDirAttr}
+                ${editorStyleAttr}
                 contenteditable="true"
                 role="textbox"
                 aria-multiline="${isIsian ? 'false' : 'true'}"
                 data-no-soal="${s.no}"
                 data-callback="${fnTeks}"
-                data-placeholder="${isIsian ? 'Tulis jawaban di sini... (ketik 1/2 lalu spasi untuk pecahan susun)' : 'Tulis penjelasan jawaban di sini... (ketik 2 1/4 lalu spasi untuk pecahan susun)'}"
+                data-placeholder="${placeholderText}"
                 onkeydown="handleMathEditorKeydown(event, this)"
                 oninput="handleMathEditorInput(event, this)"
                 onpaste="handleMathEditorPaste(event, this)"
@@ -3466,7 +3727,7 @@
                 onfocus="simpanSeleksiMathEditor('${editorId}')">${renderTextToMathEditorHtml(val)}</div>
             </div>
             <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">
-              💡 Tips: Ketik pecahan seperti <code>1/2</code> atau <code>2 1/4</code> lalu tekan <strong>Spasi</strong>, <strong>Enter</strong>, atau tanda <strong>+</strong>, <strong>-</strong>, <strong>=</strong> untuk mengubahnya otomatis menjadi pecahan susun.
+              ${helperTipText}
             </div>
           </div>`;
       }
@@ -3684,11 +3945,11 @@
         return isBlock ? ('\n' + inner) : inner;
       }
 
-      const raw = walkNodes(editorEl);
-      return raw
+      const raw = walkNodes(editorEl)
         .replace(/\r\n/g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
+      return typeof raw.normalize === 'function' ? raw.normalize('NFC') : raw;
     }
 
     function syncMathEditorValue(editorEl) {
@@ -3911,19 +4172,36 @@
     }
 
     function sisipkanSimbolMathEditor(editorId, symbol) {
+      sisipkanKarakterScriptEditor(editorId, symbol, false);
+    }
+
+    function sisipkanKarakterScriptEditor(editorId, charStr, forceRtl) {
       const editorEl = document.getElementById(editorId);
       if (!editorEl) return;
+
+      if (forceRtl && editorEl.getAttribute('dir') !== 'rtl') {
+        setArahTeksArab(editorId, true);
+      }
 
       const range = pulihkanSeleksiMathEditor(editorEl);
       if (!range) return;
 
       range.deleteContents();
-      const textNode = document.createTextNode(symbol);
-      range.insertNode(textNode);
-
       const sel = window.getSelection();
       const afterRange = document.createRange();
-      afterRange.setStart(textNode, textNode.nodeValue.length);
+
+      // Sisipkan langsung ke dalam textNode aktif agar Harakat Arab & Sandhangan Jawa menyatu sempurna
+      if (range.startContainer && range.startContainer.nodeType === Node.TEXT_NODE) {
+        const tNode = range.startContainer;
+        const pos = range.startOffset;
+        tNode.insertData(pos, charStr);
+        afterRange.setStart(tNode, pos + charStr.length);
+      } else {
+        const textNode = document.createTextNode(charStr);
+        range.insertNode(textNode);
+        afterRange.setStart(textNode, textNode.nodeValue.length);
+      }
+
       afterRange.collapse(true);
       if (sel) {
         sel.removeAllRanges();
@@ -3932,6 +4210,195 @@
 
       simpanSeleksiMathEditor(editorId);
       syncMathEditorValue(editorEl);
+    }
+
+    function hapusKarakterScriptEditor(editorId) {
+      const editorEl = document.getElementById(editorId);
+      if (!editorEl) return;
+
+      const range = pulihkanSeleksiMathEditor(editorEl);
+      if (!range) return;
+
+      const sel = window.getSelection();
+      if (!range.collapsed) {
+        range.deleteContents();
+        simpanSeleksiMathEditor(editorId);
+        syncMathEditorValue(editorEl);
+        return;
+      }
+
+      const container = range.startContainer;
+      const offset = range.startOffset;
+
+      if (container.nodeType === Node.TEXT_NODE && offset > 0) {
+        const beforeStr = container.nodeValue.slice(0, offset);
+        const codePoints = Array.from(beforeStr);
+        const lastCp = codePoints.pop() || '';
+        const newOffset = offset - lastCp.length;
+        container.deleteData(newOffset, lastCp.length);
+
+        const newRange = document.createRange();
+        newRange.setStart(container, newOffset);
+        newRange.collapse(true);
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        }
+      } else {
+        try { document.execCommand('delete', false, null); } catch (e) {}
+      }
+
+      simpanSeleksiMathEditor(editorId);
+      syncMathEditorValue(editorEl);
+    }
+
+    function setArahTeksArab(editorId, isRtl) {
+      const editorEl = document.getElementById(editorId);
+      const toggleBtn = document.getElementById(editorId + '_rtlToggle');
+      if (editorEl) {
+        editorEl.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
+        editorEl.style.textAlign = isRtl ? 'right' : 'left';
+      }
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('is-rtl', isRtl);
+        toggleBtn.textContent = isRtl
+          ? '⇄ Mode Arab: Kanan ke Kiri (RTL)'
+          : '⇄ Mode Latin: Kiri ke Kanan (LTR)';
+      }
+    }
+
+    function toggleArahTeksArab(editorId) {
+      const editorEl = document.getElementById(editorId);
+      if (!editorEl) return;
+      const nextRtl = editorEl.getAttribute('dir') !== 'rtl';
+      setArahTeksArab(editorId, nextRtl);
+      pulihkanSeleksiMathEditor(editorEl);
+    }
+
+    function toggleLipatToolbarScript(editorId) {
+      const bodyEl = document.getElementById(editorId + '_kbBody');
+      const btnEl = document.getElementById(editorId + '_collapseBtn');
+      if (!bodyEl || !btnEl) return;
+      const isCollapsed = bodyEl.classList.toggle('collapsed');
+      btnEl.textContent = isCollapsed ? '▸ Tampilkan Keyboard' : '▾ Lipat';
+    }
+
+    function switchTabJawaEditor(editorId, tabName) {
+      const panelNglegena = document.getElementById(editorId + '_jv_nglegena');
+      const panelSandhangan = document.getElementById(editorId + '_jv_sandhangan');
+      const btnNglegena = document.getElementById(editorId + '_tab_nglegena');
+      const btnSandhangan = document.getElementById(editorId + '_tab_sandhangan');
+
+      const showSandhangan = tabName === 'sandhangan';
+      if (panelNglegena) panelNglegena.style.display = showSandhangan ? 'none' : 'grid';
+      if (panelSandhangan) panelSandhangan.style.display = showSandhangan ? 'grid' : 'none';
+      if (btnNglegena) btnNglegena.classList.toggle('active', !showSandhangan);
+      if (btnSandhangan) btnSandhangan.classList.toggle('active', showSandhangan);
+    }
+
+    function bangunToolbarArabHtml(editorId, initRtl) {
+      const hijaiyahList = [
+        'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص',
+        'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
+        'ة', 'ى', 'ء', 'أ', 'إ', 'آ', 'ؤ', 'ئ', 'لا'
+      ];
+      const harakatList = [
+        { char: '\u064E', label: '◌َ', title: 'Fathah' },
+        { char: '\u0650', label: '◌ِ', title: 'Kasrah' },
+        { char: '\u064F', label: '◌ُ', title: 'Dhammah' },
+        { char: '\u064B', label: '◌ً', title: 'Fathatain' },
+        { char: '\u064D', label: '◌ٍ', title: 'Kasratain' },
+        { char: '\u064C', label: '◌ٌ', title: 'Dhammatain' },
+        { char: '\u0652', label: '◌ْ', title: 'Sukun' },
+        { char: '\u0651', label: '◌ّ', title: 'Tasydid' }
+      ];
+
+      const hurufBtns = hijaiyahList.map(ch =>
+        `<button type="button" class="cbt-key-ar" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${ch}', true)">${ch}</button>`
+      ).join('');
+
+      const harakatBtns = harakatList.map(h =>
+        `<button type="button" class="cbt-key-ar key-harakat" title="${h.title}" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${h.char}', true)">${h.label}</button>`
+      ).join('');
+
+      return `
+        <div class="cbt-script-toolbar">
+          <div class="cbt-script-bar-head">
+            <div class="cbt-script-bar-left">
+              <button type="button" id="${editorId}_rtlToggle" class="cbt-rtl-toggle-btn ${initRtl ? 'is-rtl' : ''}" onmousedown="event.preventDefault()" onclick="toggleArahTeksArab('${editorId}')">
+                ${initRtl ? '⇄ Mode Arab: Kanan ke Kiri (RTL)' : '⇄ Mode Latin: Kiri ke Kanan (LTR)'}
+              </button>
+            </div>
+            <div class="cbt-script-bar-right">
+              <button type="button" class="cbt-script-action-btn" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', ' ', false)">␣ Spasi</button>
+              <button type="button" class="cbt-script-action-btn btn-bksp" onmousedown="event.preventDefault()" onclick="hapusKarakterScriptEditor('${editorId}')">⌫ Hapus</button>
+              <button type="button" id="${editorId}_collapseBtn" class="cbt-script-action-btn" onmousedown="event.preventDefault()" onclick="toggleLipatToolbarScript('${editorId}')">▾ Lipat</button>
+            </div>
+          </div>
+          <div id="${editorId}_kbBody" class="cbt-script-keyboard-body">
+            <div class="cbt-arabic-grid">${hurufBtns}</div>
+            <div class="cbt-arabic-harakat-row">
+              <span style="font-size:0.72rem; font-weight:800; color:#92400e; margin-left:4px;">Harakat:</span>
+              ${harakatBtns}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function bangunToolbarJawaHtml(editorId) {
+      const nglegenaList = [
+        { glyph: 'ꦲ', latin: 'ha' },  { glyph: 'ꦤ', latin: 'na' },  { glyph: 'ꦕ', latin: 'ca' },  { glyph: 'ꦫ', latin: 'ra' },  { glyph: 'ꦏ', latin: 'ka' },
+        { glyph: 'ꦢ', latin: 'da' },  { glyph: 'ꦠ', latin: 'ta' },  { glyph: 'ꦱ', latin: 'sa' },  { glyph: 'ꦮ', latin: 'wa' },  { glyph: 'ꦭ', latin: 'la' },
+        { glyph: 'ꦥ', latin: 'pa' },  { glyph: 'ꦝ', latin: 'dha' }, { glyph: 'ꦗ', latin: 'ja' },  { glyph: 'ꦪ', latin: 'ya' },  { glyph: 'ꦚ', latin: 'nya' },
+        { glyph: 'ꦩ', latin: 'ma' },  { glyph: 'ꦒ', latin: 'ga' },  { glyph: 'ꦧ', latin: 'ba' },  { glyph: 'ꦛ', latin: 'tha' }, { glyph: 'ꦔ', latin: 'nga' }
+      ];
+
+      const sandhanganList = [
+        { insert: '\uA9B6', preview: '◌ꦶ', name: 'Wulu (i)' },
+        { insert: '\uA9B8', preview: '◌ꦸ', name: 'Suku (u)' },
+        { insert: '\uA9BA', preview: 'ꦺ◌', name: 'Taling (é)' },
+        { insert: '\uA9BC', preview: '◌ꦼ', name: 'Pepet (ê)' },
+        { insert: '\uA9BA\uA9B4', preview: 'ꦺ◌ꦴ', name: 'Taling Tarung' },
+        { insert: '\uA982', preview: '◌ꦂ', name: 'Layar (-r)' },
+        { insert: '\uA983', preview: '◌ꦃ', name: 'Wignyan (-h)' },
+        { insert: '\uA981', preview: '◌ꦁ', name: 'Cecak (-ng)' },
+        { insert: '\uA9C0', preview: '◌꧀', name: 'Pangkon' },
+        { insert: '\uA9CB', preview: '꧋', name: 'Adeg-adeg' },
+        { insert: '\uA9C9', preview: '꧉', name: 'Pada Lungsi' }
+      ];
+
+      const nglegenaBtns = nglegenaList.map(item =>
+        `<button type="button" class="cbt-key-jv" title="Aksara ${item.latin}" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${item.glyph}', false)">
+          <span class="jv-glyph">${item.glyph}</span>
+          <span class="jv-latin">${item.latin}</span>
+        </button>`
+      ).join('');
+
+      const sandhanganBtns = sandhanganList.map(item =>
+        `<button type="button" class="cbt-key-jv" title="${item.name}" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${item.insert}', false)">
+          <span class="jv-glyph">${item.preview}</span>
+          <span class="jv-latin">${item.name}</span>
+        </button>`
+      ).join('');
+
+      return `
+        <div class="cbt-script-toolbar">
+          <div class="cbt-script-bar-head">
+            <div class="cbt-script-bar-left">
+              <button type="button" id="${editorId}_tab_nglegena" class="cbt-script-tab-btn active" onmousedown="event.preventDefault()" onclick="switchTabJawaEditor('${editorId}', 'nglegena')">Aksara Nglegena</button>
+              <button type="button" id="${editorId}_tab_sandhangan" class="cbt-script-tab-btn" onmousedown="event.preventDefault()" onclick="switchTabJawaEditor('${editorId}', 'sandhangan')">Sandhangan &amp; Tanda Baca</button>
+            </div>
+            <div class="cbt-script-bar-right">
+              <button type="button" class="cbt-script-action-btn" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', ' ', false)">␣ Spasi</button>
+              <button type="button" class="cbt-script-action-btn btn-bksp" onmousedown="event.preventDefault()" onclick="hapusKarakterScriptEditor('${editorId}')">⌫ Hapus</button>
+              <button type="button" id="${editorId}_collapseBtn" class="cbt-script-action-btn" onmousedown="event.preventDefault()" onclick="toggleLipatToolbarScript('${editorId}')">▾ Lipat</button>
+            </div>
+          </div>
+          <div id="${editorId}_kbBody" class="cbt-script-keyboard-body">
+            <div id="${editorId}_jv_nglegena" class="cbt-javanese-grid">${nglegenaBtns}</div>
+            <div id="${editorId}_jv_sandhangan" class="cbt-javanese-sandhangan-grid" style="display:none;">${sandhanganBtns}</div>
+          </div>
+        </div>`;
     }
 
     function bukaBuilderPecahanEditor(editorId, mode) {
@@ -6448,7 +6915,7 @@
               <div style="font-weight:600; margin-bottom:4px;">${formatPecahanMatematika(s.pertanyaan)}</div>
               ${opsiDetail}
               <div style="margin-top:6px; font-size:0.88rem;">
-                <strong>Jawaban Peserta:</strong> <span style="color:var(--primary-dark); font-weight:700;">${formatPecahanMatematika(jwbMurid)}</span>
+                <strong>Jawaban Peserta:</strong> <span class="cbt-script-text" dir="auto" style="color:var(--primary-dark); font-weight:700;">${formatPecahanMatematika(jwbMurid)}</span>
               </div>
               ${catatanKoreksiHtml}
               ${keyBox}
@@ -6771,7 +7238,7 @@
 
               <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:9px 12px; font-size:0.88rem;">
                 <div style="font-size:0.76rem; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:2px;">Jawaban Murid</div>
-                <div style="font-weight:600; color:var(--text);">${formatPecahanMatematika(jwbSiswa)}</div>
+                <div class="cbt-script-text" dir="auto" style="font-weight:600; color:var(--text);">${formatPecahanMatematika(jwbSiswa)}</div>
               </div>
 
               <div class="koreksi-ai-box ${statusKontrol === 'Belum Terkoreksi AI' ? 'is-pending' : ''}">
