@@ -1713,6 +1713,156 @@
     }
 
     /* =========================================================
+       KOTAK KETIK AUTO-FRACTION & TOOLBAR MATEMATIKA MINI
+       ========================================================= */
+    .cbt-math-editor-wrap {
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      background: #ffffff;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .cbt-math-editor-wrap:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.15);
+    }
+
+    .cbt-math-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .cbt-math-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+
+    .cbt-math-tool-btn:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    .cbt-math-tool-btn.btn-frac-trigger {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: var(--primary-dark);
+    }
+
+    .cbt-math-tool-btn.btn-sym {
+      min-width: 34px;
+      font-size: 0.96rem;
+    }
+
+    .cbt-frac-builder {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      font-size: 0.84rem;
+    }
+
+    .cbt-frac-builder.open {
+      display: flex;
+    }
+
+    .cbt-frac-inputs {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cbt-frac-stack-inputs {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .cbt-frac-stack-line {
+      width: 56px;
+      height: 2px;
+      background: var(--primary-dark);
+    }
+
+    .cbt-frac-num-input {
+      width: 56px;
+      padding: 4px 6px;
+      border: 1.5px solid #93c5fd;
+      border-radius: 6px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .cbt-frac-num-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .cbt-math-editor {
+      width: 100%;
+      padding: 11px 13px;
+      font-size: calc(15.5px * var(--font-scale));
+      font-family: inherit;
+      line-height: 1.9;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: text;
+    }
+
+    .cbt-math-editor.mode-isian {
+      min-height: 50px;
+    }
+
+    .cbt-math-editor.mode-uraian {
+      min-height: 132px;
+    }
+
+    .cbt-math-editor:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .cbt-frac-chip {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 1px 5px;
+      margin: 0 2px;
+      user-select: all;
+      cursor: default;
+    }
+
+    /* =========================================================
        MODE CETAK / EKSPOR PDF RESMI (A4)
        ========================================================= */
     #printOnlyContainer {
@@ -3275,20 +3425,49 @@
             </div>`;
         });
 
-      } else if (s.jenis === 'ISIAN') {
+      } else if (s.jenis === 'ISIAN' || s.jenis === 'URAIAN') {
         const val = typeof curAns === 'string' ? curAns : '';
-        html += `
-          <div class="form-group">
-            <label>Ketik Jawaban Singkat Anda:</label>
-            <input type="text" class="form-control" value="${escapeHtml(val)}" placeholder="Tulis jawaban di sini..." oninput="${fnTeks}(${s.no}, this.value)" />
-          </div>`;
+        const isIsian = s.jenis === 'ISIAN';
+        const editorId = `mathEditor_${prefix}_${s.no}`;
+        const activeMapel = String(cfg.mapel || s.mapel || (appState.exam && appState.exam.mapel) || previewState.mapel || '');
+        const isMathSubject = /matematika/i.test(activeMapel);
 
-      } else if (s.jenis === 'URAIAN') {
-        const val = typeof curAns === 'string' ? curAns : '';
+        const toolbarHtml = isMathSubject ? `
+          <div class="cbt-math-toolbar">
+            <button type="button" class="cbt-math-tool-btn btn-frac-trigger" onmousedown="event.preventDefault()" onclick="bukaBuilderPecahanEditor('${editorId}', 'biasa')">+ Pecahan</button>
+            <button type="button" class="cbt-math-tool-btn btn-frac-trigger" onmousedown="event.preventDefault()" onclick="bukaBuilderPecahanEditor('${editorId}', 'campuran')">+ Pecahan Campuran</button>
+            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '×')" title="Kali">×</button>
+            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '÷')" title="Bagi">÷</button>
+            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '=')" title="Sama dengan">=</button>
+            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '²')" title="Pangkat dua">²</button>
+            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '³')" title="Pangkat tiga">³</button>
+            <button type="button" class="cbt-math-tool-btn btn-sym" onmousedown="event.preventDefault()" onclick="sisipkanSimbolMathEditor('${editorId}', '√')" title="Akar kuadrat">√</button>
+          </div>
+          <div class="cbt-frac-builder" id="${editorId}_builder"></div>` : '';
+
         html += `
           <div class="form-group">
-            <label>Tuliskan Jawaban Uraian Secara Lengkap:</label>
-            <textarea class="form-control" rows="5" placeholder="Tulis penjelasan jawaban di sini..." oninput="${fnTeks}(${s.no}, this.value)">${escapeHtml(val)}</textarea>
+            <label>${isIsian ? 'Ketik Jawaban Singkat Anda:' : 'Tuliskan Jawaban Uraian Secara Lengkap:'}</label>
+            <div class="cbt-math-editor-wrap">
+              ${toolbarHtml}
+              <div id="${editorId}"
+                class="cbt-math-editor ${isIsian ? 'mode-isian' : 'mode-uraian'}"
+                contenteditable="true"
+                role="textbox"
+                aria-multiline="${isIsian ? 'false' : 'true'}"
+                data-no-soal="${s.no}"
+                data-callback="${fnTeks}"
+                data-placeholder="${isIsian ? 'Tulis jawaban di sini... (ketik 1/2 lalu spasi untuk pecahan susun)' : 'Tulis penjelasan jawaban di sini... (ketik 2 1/4 lalu spasi untuk pecahan susun)'}"
+                onkeydown="handleMathEditorKeydown(event, this)"
+                oninput="handleMathEditorInput(event, this)"
+                onpaste="handleMathEditorPaste(event, this)"
+                onkeyup="simpanSeleksiMathEditor('${editorId}')"
+                onmouseup="simpanSeleksiMathEditor('${editorId}')"
+                onfocus="simpanSeleksiMathEditor('${editorId}')">${renderTextToMathEditorHtml(val)}</div>
+            </div>
+            <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">
+              💡 Tips: Ketik pecahan seperti <code>1/2</code> atau <code>2 1/4</code> lalu tekan <strong>Spasi</strong>, <strong>Enter</strong>, atau tanda <strong>+</strong>, <strong>-</strong>, <strong>=</strong> untuk mengubahnya otomatis menjadi pecahan susun.
+            </div>
           </div>`;
       }
 
@@ -3320,6 +3499,7 @@
       const soalBodyEl = document.getElementById('soalBodyContainer');
       soalBodyEl.innerHTML = buildSoalBodyHtml(s, appState.answers[s.no], {
         namePrefix: 'exam',
+        mapel: appState.exam.mapel,
         jodohPilihan: pilihanJodoh,
         showKey: false,
         onPG: 'pilihPG',
@@ -3370,6 +3550,466 @@
       appState.answers[noSoal] = val;
       renderNavigasi();
       jadwalkanDraftCloud();
+    }
+
+    // =========================================================
+    // HELPER AUTO-FRACTION INLINE, SERIALISASI & TOOLBAR MATH
+    // =========================================================
+    const mathEditorSelectionMap = {};
+
+    function buatElemenPecahanEditor(fracText) {
+      const clean = String(fracText || '').trim();
+      const mixedMatch = clean.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+      if (mixedMatch) {
+        const whole = mixedMatch[1];
+        const num = mixedMatch[2];
+        const den = mixedMatch[3];
+        const canonical = `${whole} ${num}/${den}`;
+
+        const wrap = document.createElement('span');
+        wrap.className = 'math-mixed cbt-frac-chip';
+        wrap.setAttribute('contenteditable', 'false');
+        wrap.setAttribute('data-fraction', canonical);
+
+        const wholeSpan = document.createElement('span');
+        wholeSpan.className = 'math-whole';
+        wholeSpan.textContent = whole;
+
+        const fracSpan = document.createElement('span');
+        fracSpan.className = 'math-frac';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'math-num';
+        numSpan.textContent = num;
+
+        const denSpan = document.createElement('span');
+        denSpan.className = 'math-den';
+        denSpan.textContent = den;
+
+        fracSpan.appendChild(numSpan);
+        fracSpan.appendChild(denSpan);
+        wrap.appendChild(wholeSpan);
+        wrap.appendChild(fracSpan);
+        return wrap;
+      }
+
+      const simpleMatch = clean.match(/^(\d+)\s*\/\s*(\d+)$/);
+      const num = simpleMatch ? simpleMatch[1] : clean;
+      const den = simpleMatch ? simpleMatch[2] : '1';
+      const canonical = `${num}/${den}`;
+
+      const fracSpan = document.createElement('span');
+      fracSpan.className = 'math-frac cbt-frac-chip';
+      fracSpan.setAttribute('contenteditable', 'false');
+      fracSpan.setAttribute('data-fraction', canonical);
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'math-num';
+      numSpan.textContent = num;
+
+      const denSpan = document.createElement('span');
+      denSpan.className = 'math-den';
+      denSpan.textContent = den;
+
+      fracSpan.appendChild(numSpan);
+      fracSpan.appendChild(denSpan);
+      return fracSpan;
+    }
+
+    function renderTextToMathEditorHtml(rawText) {
+      const raw = String(rawText ?? '');
+      if (!raw) return '';
+
+      const protectedTokens = [];
+      const pushToken = (htmlSnippet) => {
+        const idx = protectedTokens.length;
+        protectedTokens.push(htmlSnippet);
+        return '\uE000ED_' + idx + '\uE001';
+      };
+
+      // Lindungi URL, format tanggal (17/08/1945), dan tahun ajaran (2026/2027) agar tidak terkonversi
+      const shieldRegex = /(\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2}|\d{4}\/\d{4})\b)/gi;
+      const shielded = raw.replace(shieldRegex, (m) => pushToken(escapeHtml(m)));
+
+      let safeHtml = escapeHtml(shielded);
+
+      // Pecahan campuran (2 1/4) -> chip pecahan susun dengan data-fraction
+      safeHtml = safeHtml.replace(/(^|[^\d\/\w.,-])(\d+)[ \t\u00A0]+(\d+)\s*\/\s*(\d+)(?=$|[^\d\/\w])/g, (full, prefix, whole, num, den) => {
+        if (Number(den) === 0) return full;
+        const canonical = `${whole} ${num}/${den}`;
+        const chip =
+          `<span class="math-mixed cbt-frac-chip" contenteditable="false" data-fraction="${canonical}">` +
+            `<span class="math-whole">${whole}</span>` +
+            `<span class="math-frac"><span class="math-num">${num}</span><span class="math-den">${den}</span></span>` +
+          `</span>`;
+        return prefix + pushToken(chip);
+      });
+
+      // Pecahan biasa (1/2) -> chip pecahan susun dengan data-fraction
+      safeHtml = safeHtml.replace(/(^|[^\d\/\w.,-])(\d+)\s*\/\s*(\d+)(?=$|[^\d\/\w])/g, (full, prefix, num, den) => {
+        if (Number(den) === 0) return full;
+        const canonical = `${num}/${den}`;
+        const chip =
+          `<span class="math-frac cbt-frac-chip" contenteditable="false" data-fraction="${canonical}">` +
+            `<span class="math-num">${num}</span><span class="math-den">${den}</span>` +
+          `</span>`;
+        return prefix + pushToken(chip);
+      });
+
+      return safeHtml.replace(/\uE000ED_(\d+)\uE001/g, (_, idx) => protectedTokens[Number(idx)] || '');
+    }
+
+    function serializeMathEditorToText(editorEl) {
+      if (!editorEl) return '';
+
+      function walkNodes(node) {
+        if (!node) return '';
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.nodeValue.replace(/\u00A0/g, ' ');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+        if (node.hasAttribute('data-fraction')) {
+          return node.getAttribute('data-fraction') || '';
+        }
+        if (node.tagName === 'BR') {
+          return '\n';
+        }
+
+        const isBlock = node !== editorEl && (node.tagName === 'DIV' || node.tagName === 'P');
+        let inner = '';
+        node.childNodes.forEach(child => {
+          inner += walkNodes(child);
+        });
+        return isBlock ? ('\n' + inner) : inner;
+      }
+
+      const raw = walkNodes(editorEl);
+      return raw
+        .replace(/\r\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    function syncMathEditorValue(editorEl) {
+      if (!editorEl) return;
+      const noSoal = Number(editorEl.getAttribute('data-no-soal') || 0);
+      const cbName = editorEl.getAttribute('data-callback') || 'isiTeks';
+      const cleanVal = serializeMathEditorToText(editorEl);
+
+      if (typeof window[cbName] === 'function') {
+        window[cbName](noSoal, cleanVal);
+      } else {
+        isiTeks(noSoal, cleanVal);
+      }
+    }
+
+    function simpanSeleksiMathEditor(editorId) {
+      const editorEl = document.getElementById(editorId);
+      const sel = window.getSelection();
+      if (!editorEl || !sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      if (editorEl.contains(range.commonAncestorContainer)) {
+        mathEditorSelectionMap[editorId] = range.cloneRange();
+      }
+    }
+
+    function pulihkanSeleksiMathEditor(editorEl) {
+      const editorId = editorEl.id;
+      editorEl.focus();
+      const sel = window.getSelection();
+      if (!sel) return null;
+
+      const saved = mathEditorSelectionMap[editorId];
+      if (saved && editorEl.contains(saved.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(saved);
+        return saved;
+      }
+
+      const range = document.createRange();
+      range.selectNodeContents(editorEl);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return range;
+    }
+
+    function extractTrailingFraction(textBefore) {
+      if (!textBefore) return null;
+
+      // 1. Cek pola pecahan campuran di akhir teks sebelum kursor (misal: "2 1/4")
+      const mixedMatch = textBefore.match(/(^|[^\d\/\w.,-])(\d+)[ \t\u00A0]+(\d+)\s*\/\s*(\d+)$/);
+      if (mixedMatch) {
+        const prefix = mixedMatch[1] || '';
+        const whole = mixedMatch[2];
+        const num = mixedMatch[3];
+        const den = mixedMatch[4];
+        if (Number(den) !== 0) {
+          return {
+            index: mixedMatch.index + prefix.length,
+            canonical: `${whole} ${num}/${den}`
+          };
+        }
+      }
+
+      // 2. Cek pola pecahan biasa di akhir teks sebelum kursor (misal: "1/2")
+      const simpleMatch = textBefore.match(/(^|[^\d\/\w.,-])(\d+)\s*\/\s*(\d+)$/);
+      if (simpleMatch) {
+        const prefix = simpleMatch[1] || '';
+        const num = simpleMatch[2];
+        const den = simpleMatch[3];
+        // Kecualikan tahun ajaran 4 digit (2026/2027) & penyebut 0
+        if (Number(den) !== 0 && !(num.length === 4 && den.length === 4)) {
+          return {
+            index: simpleMatch.index + prefix.length,
+            canonical: `${num}/${den}`
+          };
+        }
+      }
+
+      return null;
+    }
+
+    function gantiPecahanDiTextNode(editorEl, textNode, fracInfo, afterFractionText, triggerChar) {
+      const parent = textNode.parentNode;
+      if (!parent) return;
+
+      const keepBefore = textNode.nodeValue.slice(0, fracInfo.index);
+      const fracEl = buatElemenPecahanEditor(fracInfo.canonical);
+
+      if (keepBefore) {
+        textNode.nodeValue = keepBefore;
+        parent.insertBefore(fracEl, textNode.nextSibling);
+      } else {
+        parent.insertBefore(fracEl, textNode);
+        parent.removeChild(textNode);
+      }
+
+      const sel = window.getSelection();
+      const newRange = document.createRange();
+
+      if (triggerChar === '\n') {
+        const brEl = document.createElement('br');
+        parent.insertBefore(brEl, fracEl.nextSibling);
+
+        if (afterFractionText) {
+          const afterNode = document.createTextNode(afterFractionText);
+          parent.insertBefore(afterNode, brEl.nextSibling);
+          newRange.setStart(afterNode, 0);
+        } else {
+          const extraBr = document.createElement('br');
+          parent.insertBefore(extraBr, brEl.nextSibling);
+          newRange.setStartAfter(brEl);
+        }
+        newRange.collapse(true);
+      } else {
+        const charToInsert = triggerChar === ' '
+          ? (afterFractionText && !/^\s/.test(afterFractionText) ? ' ' : '\u00A0')
+          : triggerChar;
+        const afterNode = document.createTextNode(charToInsert + (afterFractionText || ''));
+        parent.insertBefore(afterNode, fracEl.nextSibling);
+        newRange.setStart(afterNode, 1);
+        newRange.collapse(true);
+      }
+
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+      }
+      simpanSeleksiMathEditor(editorEl.id);
+      syncMathEditorValue(editorEl);
+    }
+
+    function handleMathEditorKeydown(event, editorEl) {
+      const triggerKeys = [' ', 'Enter', '+', '-', '='];
+      if (!triggerKeys.includes(event.key)) return;
+
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return;
+
+      const range = sel.getRangeAt(0);
+      const container = range.startContainer;
+      if (container.nodeType !== Node.TEXT_NODE) return;
+
+      const offset = range.startOffset;
+      const beforeText = container.nodeValue.slice(0, offset);
+      const afterText = container.nodeValue.slice(offset);
+
+      // Cegah konversi jika teks setelah kursor diawali '/' (bagian dari format tanggal 17/08/1945)
+      if (/^\s*\//.test(afterText)) return;
+
+      const fracInfo = extractTrailingFraction(beforeText);
+      if (!fracInfo) return;
+
+      event.preventDefault();
+      const triggerChar = event.key === 'Enter' ? '\n' : event.key;
+      gantiPecahanDiTextNode(editorEl, container, fracInfo, afterText, triggerChar);
+    }
+
+    function handleMathEditorInput(event, editorEl) {
+      // Fallback untuk keyboard virtual Android/iOS ketika keydown mengirim key='Unidentified'
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && sel.isCollapsed) {
+        const range = sel.getRangeAt(0);
+        const container = range.startContainer;
+
+        if (container.nodeType === Node.TEXT_NODE) {
+          const offset = range.startOffset;
+          const beforeText = container.nodeValue.slice(0, offset);
+          const afterText = container.nodeValue.slice(offset);
+
+          const trigMatch = beforeText.match(/([ \u00A0+\-=])$/);
+          if (trigMatch && !/^\s*\//.test(afterText)) {
+            const rawTrig = trigMatch[1] === '\u00A0' ? ' ' : trigMatch[1];
+            const candidateBefore = beforeText.slice(0, -1);
+            const fracInfo = extractTrailingFraction(candidateBefore);
+            if (fracInfo) {
+              gantiPecahanDiTextNode(editorEl, container, fracInfo, afterText, rawTrig);
+              return;
+            }
+          }
+        }
+      }
+
+      simpanSeleksiMathEditor(editorEl.id);
+      syncMathEditorValue(editorEl);
+    }
+
+    function handleMathEditorPaste(event, editorEl) {
+      event.preventDefault();
+      const plainText = (event.clipboardData || window.clipboardData).getData('text/plain') || '';
+      if (!plainText) return;
+
+      const range = pulihkanSeleksiMathEditor(editorEl);
+      if (!range) return;
+
+      range.deleteContents();
+      const temp = document.createElement('div');
+      temp.innerHTML = renderTextToMathEditorHtml(plainText);
+
+      const frag = document.createDocumentFragment();
+      let lastNode = null;
+      while (temp.firstChild) {
+        lastNode = frag.appendChild(temp.firstChild);
+      }
+      range.insertNode(frag);
+
+      if (lastNode) {
+        const sel = window.getSelection();
+        const afterRange = document.createRange();
+        afterRange.setStartAfter(lastNode);
+        afterRange.collapse(true);
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(afterRange);
+        }
+      }
+
+      simpanSeleksiMathEditor(editorEl.id);
+      syncMathEditorValue(editorEl);
+    }
+
+    function sisipkanSimbolMathEditor(editorId, symbol) {
+      const editorEl = document.getElementById(editorId);
+      if (!editorEl) return;
+
+      const range = pulihkanSeleksiMathEditor(editorEl);
+      if (!range) return;
+
+      range.deleteContents();
+      const textNode = document.createTextNode(symbol);
+      range.insertNode(textNode);
+
+      const sel = window.getSelection();
+      const afterRange = document.createRange();
+      afterRange.setStart(textNode, textNode.nodeValue.length);
+      afterRange.collapse(true);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(afterRange);
+      }
+
+      simpanSeleksiMathEditor(editorId);
+      syncMathEditorValue(editorEl);
+    }
+
+    function bukaBuilderPecahanEditor(editorId, mode) {
+      simpanSeleksiMathEditor(editorId);
+      const builderEl = document.getElementById(editorId + '_builder');
+      if (!builderEl) return;
+
+      const isCampuran = mode === 'campuran';
+      builderEl.innerHTML = `
+        <strong style="color:var(--primary-dark);">${isCampuran ? 'Pecahan Campuran:' : 'Pecahan Biasa:'}</strong>
+        <div class="cbt-frac-inputs">
+          ${isCampuran ? `<input type="number" inputmode="numeric" id="${editorId}_whole" class="cbt-frac-num-input" placeholder="Bulat" aria-label="Bilangan Bulat" onkeydown="if(event.key==='Enter'){event.preventDefault();konfirmasiSisipkanPecahanBuilder('${editorId}','${mode}');}" />` : ''}
+          <div class="cbt-frac-stack-inputs">
+            <input type="number" inputmode="numeric" id="${editorId}_num" class="cbt-frac-num-input" placeholder="Pembilang" aria-label="Pembilang" onkeydown="if(event.key==='Enter'){event.preventDefault();konfirmasiSisipkanPecahanBuilder('${editorId}','${mode}');}" />
+            <div class="cbt-frac-stack-line"></div>
+            <input type="number" inputmode="numeric" id="${editorId}_den" class="cbt-frac-num-input" placeholder="Penyebut" aria-label="Penyebut" onkeydown="if(event.key==='Enter'){event.preventDefault();konfirmasiSisipkanPecahanBuilder('${editorId}','${mode}');}" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="konfirmasiSisipkanPecahanBuilder('${editorId}', '${mode}')">Sisipkan</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="tutupBuilderPecahanEditor('${editorId}')">Batal</button>
+      `;
+      builderEl.classList.add('open');
+
+      const firstInput = document.getElementById(isCampuran ? `${editorId}_whole` : `${editorId}_num`);
+      if (firstInput) setTimeout(() => firstInput.focus(), 30);
+    }
+
+    function tutupBuilderPecahanEditor(editorId) {
+      const builderEl = document.getElementById(editorId + '_builder');
+      if (builderEl) {
+        builderEl.classList.remove('open');
+        builderEl.innerHTML = '';
+      }
+    }
+
+    function konfirmasiSisipkanPecahanBuilder(editorId, mode) {
+      const editorEl = document.getElementById(editorId);
+      if (!editorEl) return;
+
+      const isCampuran = mode === 'campuran';
+      const wholeVal = isCampuran ? String(document.getElementById(`${editorId}_whole`).value || '').trim() : '';
+      const numVal = String(document.getElementById(`${editorId}_num`).value || '').trim();
+      const denVal = String(document.getElementById(`${editorId}_den`).value || '').trim();
+
+      if ((isCampuran && !/^\d+$/.test(wholeVal)) || !/^\d+$/.test(numVal) || !/^\d+$/.test(denVal) || Number(denVal) === 0) {
+        bukaDialogCbt({
+          type: 'warning',
+          title: 'Angka Pecahan Belum Lengkap',
+          message: 'Pastikan bilangan bulat (jika pecahan campuran), pembilang, dan penyebut terisi angka dengan penyebut tidak sama dengan 0.',
+          confirmText: 'Perbaiki'
+        });
+        return;
+      }
+
+      const canonical = isCampuran ? `${wholeVal} ${numVal}/${denVal}` : `${numVal}/${denVal}`;
+      tutupBuilderPecahanEditor(editorId);
+
+      const range = pulihkanSeleksiMathEditor(editorEl);
+      if (!range) return;
+
+      range.deleteContents();
+      const fracEl = buatElemenPecahanEditor(canonical);
+      const spaceNode = document.createTextNode('\u00A0');
+
+      range.insertNode(spaceNode);
+      range.insertNode(fracEl);
+
+      const sel = window.getSelection();
+      const afterRange = document.createRange();
+      afterRange.setStart(spaceNode, 1);
+      afterRange.collapse(true);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(afterRange);
+      }
+
+      simpanSeleksiMathEditor(editorId);
+      syncMathEditorValue(editorEl);
     }
 
     function toggleRaguAktif() {
@@ -3425,6 +4065,9 @@
     }
 
     function konfirmasiKumpulkan() {
+      document.querySelectorAll('#soalBodyContainer .cbt-math-editor').forEach(el => {
+        syncMathEditorValue(el);
+      });
       const stats = hitungStatistikJawaban();
       const belumLengkap = stats.kosong + stats.ragu;
 
@@ -5027,6 +5670,7 @@
       const pilihanJodoh = (previewState.jodohShuffled && previewState.jodohShuffled[s.no]) || s.jodohPilihan || [];
       const bodyHtml = buildSoalBodyHtml(s, previewState.answers[s.no], {
         namePrefix: 'preview',
+        mapel: previewState.mapel || s.mapel,
         jodohPilihan: pilihanJodoh,
         showKey: previewState.showKey,
         onPG: 'previewPilihPG',
@@ -5047,7 +5691,7 @@
               <div style="font-weight:800; color:${isPending ? '#92400e' : '#1e3a8a'};">
                 ${isPending ? '⚠️ Status: PENDING_AI' : '🤖 Hasil Penilaian Gemini AI:'} Skor ${aiState.skor} / ${s.skorMaks} poin
               </div>
-              <div style="margin-top:3px; color:#334155;"><strong>Catatan AI:</strong> ${escapeHtml(aiState.catatan)}</div>
+              <div style="margin-top:3px; color:#334155;"><strong>Catatan AI:</strong> ${formatPecahanMatematika(aiState.catatan)}</div>
             </div>`;
         }
         aiTestPanelHtml = `
