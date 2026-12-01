@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title id="docTitle">CBT Asesmen — SD 3 Jojo</title>
   <link id="appFavicon" rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/18LaXqcdcU8TtpsSrHqxDppU2rLwb9hMU" />
+  <!-- KaTeX CDN (jsDelivr) untuk Penulisan Rumus Matematika ($...$ dan $$...$$) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
   <script>
     /**
      * ADAPTER / POLYFILL google.script.run -> JSON REST API (fetch POST)
@@ -1652,6 +1656,63 @@
     }
 
     /* =========================================================
+       PENULISAN PECAHAN SUSUN MATEMATIKA & KATEX
+       ========================================================= */
+    .math-mixed {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.18em;
+      vertical-align: middle;
+      margin: 0 0.08em;
+    }
+
+    .math-whole {
+      font-weight: inherit;
+      line-height: 1;
+    }
+
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      line-height: 1.08;
+      font-size: 0.86em;
+      margin: 0 0.08em;
+      text-align: center;
+    }
+
+    .math-num {
+      display: block;
+      width: 100%;
+      padding: 0 0.24em 0.1em;
+      border-bottom: 1.5px solid currentColor;
+    }
+
+    .math-den {
+      display: block;
+      width: 100%;
+      padding: 0.1em 0.24em 0;
+    }
+
+    .math-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .katex {
+      font-size: 1.06em;
+    }
+
+    /* =========================================================
        MODE CETAK / EKSPOR PDF RESMI (A4)
        ========================================================= */
     #printOnlyContainer {
@@ -2987,6 +3048,77 @@
         .replace(/\n/g, '<br>');
     }
 
+    /**
+     * Mengonversi pecahan biasa (1/2) & pecahan campuran (2 1/4) menjadi pecahan susun garis horizontal,
+     * sekaligus melindungi blok rumus KaTeX ($...$), URL (https://...), tanggal (30/11/2026), dan tahun ajaran (2026/2027).
+     */
+    function formatPecahanMatematika(teks) {
+      const raw = String(teks ?? '');
+      if (!raw) return '';
+
+      const protectedTokens = [];
+      const pushToken = (htmlSnippet) => {
+        const idx = protectedTokens.length;
+        protectedTokens.push(htmlSnippet);
+        return '\uE000MATH_' + idx + '\uE001';
+      };
+
+      // 1. Lindungi blok rumus KaTeX ($...$ / $$...$$), URL, format tanggal (DD/MM/YYYY), & Tahun Ajaran (YYYY/YYYY)
+      const shieldRegex = /(\$\$[\s\S]+?\$\$|\$[^\n$]+?\$|\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2}|\d{4}\/\d{4})\b)/gi;
+      const shieldedText = raw.replace(shieldRegex, (match) => pushToken(escapeHtml(match)));
+
+      // 2. Escape karakter HTML pada teks biasa di luar token terlindungi
+      let safeHtml = escapeHtml(shieldedText);
+
+      // 3. Konversi Pecahan Campuran (contoh: 2 1/4) -> bilangan bulat sejajar tengah + pecahan susun
+      safeHtml = safeHtml.replace(/(^|[^\d\/\w.,-])(\d+)[ \t]+(\d+)\s*\/\s*(\d+)(?=$|[^\d\/\w])/g, (full, prefix, whole, num, den) => {
+        if (Number(den) === 0) return full;
+        const fracHtml =
+          `<span class="math-mixed" aria-label="${whole} ${num}/${den}">` +
+            `<span class="math-whole">${whole}</span>` +
+            `<span class="math-frac">` +
+              `<span class="math-num">${num}</span>` +
+              `<span class="math-sr">/</span>` +
+              `<span class="math-den">${den}</span>` +
+            `</span>` +
+          `</span>`;
+        return prefix + pushToken(fracHtml);
+      });
+
+      // 4. Konversi Pecahan Biasa (contoh: 3/4) -> pecahan susun atas-bawah
+      safeHtml = safeHtml.replace(/(^|[^\d\/\w.,-])(\d+)\s*\/\s*(\d+)(?=$|[^\d\/\w])/g, (full, prefix, num, den) => {
+        if (Number(den) === 0) return full;
+        const fracHtml =
+          `<span class="math-frac" aria-label="${num}/${den}">` +
+            `<span class="math-num">${num}</span>` +
+            `<span class="math-sr">/</span>` +
+            `<span class="math-den">${den}</span>` +
+          `</span>`;
+        return prefix + pushToken(fracHtml);
+      });
+
+      // 5. Kembalikan seluruh token terlindungi & pecahan yang sudah terformat
+      return safeHtml.replace(/\uE000MATH_(\d+)\uE001/g, (_, idx) => protectedTokens[Number(idx)] || '');
+    }
+
+    /**
+     * Merender ekspresi KaTeX ($...$ dan $$...$$) pada elemen DOM setelah konten dinamis dimuat.
+     */
+    function renderMatematikaContainer(target) {
+      const el = typeof target === 'string' ? document.getElementById(target) : target;
+      if (!el || typeof window.renderMathInElement !== 'function') return;
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false,
+          strict: false
+        });
+      } catch (e) {}
+    }
+
     function getNamaJenisSoal(jenis) {
       const map = {
         PG: 'Pilihan Ganda',
@@ -3048,12 +3180,12 @@
 
       let html = '';
       if (s.stimulus) {
-        html += '<div class="stimulus-box">' + escapeHtml(s.stimulus) + '</div>';
+        html += '<div class="stimulus-box">' + formatPecahanMatematika(s.stimulus) + '</div>';
       }
       if (s.gambarUrl) {
         html += '<img class="soal-img" src="' + escapeHtml(s.gambarUrl) + '" alt="Gambar Soal ' + s.no + '" loading="lazy" />';
       }
-      html += '<div class="pertanyaan-text">' + escapeHtml(s.pertanyaan) + '</div>';
+      html += '<div class="pertanyaan-text">' + formatPecahanMatematika(s.pertanyaan) + '</div>';
 
       if (s.jenis === 'PG') {
         const kunciPG = String(s.kunci || '').trim().toUpperCase();
@@ -3064,7 +3196,7 @@
           html += `
             <div class="opt-item ${isSel ? 'selected' : ''} ${isKey ? 'preview-key-correct' : ''}" onclick="${fnPG}(${s.no}, '${o.kode}')">
               <div class="opt-key">${o.kode}</div>
-              <div style="flex:1;">${escapeHtml(o.teks)}</div>
+              <div style="flex:1;">${formatPecahanMatematika(o.teks)}</div>
               ${isKey ? '<span class="preview-key-tag">✓ Kunci</span>' : ''}
             </div>`;
         });
@@ -3081,7 +3213,7 @@
           html += `
             <div class="opt-item ${isSel ? 'selected' : ''} ${isKey ? 'preview-key-correct' : ''}" onclick="${fnMCMA}(${s.no}, '${o.kode}')">
               <div class="opt-key">${isSel ? '✓' : o.kode}</div>
-              <div style="flex:1;"><strong>${o.kode}.</strong> ${escapeHtml(o.teks)}</div>
+              <div style="flex:1;"><strong>${o.kode}.</strong> ${formatPecahanMatematika(o.teks)}</div>
               ${isKey ? '<span class="preview-key-tag">✓ Kunci</span>' : ''}
             </div>`;
         });
@@ -3107,7 +3239,7 @@
             : '';
           html += `
             <tr>
-              <td>${escapeHtml(pernyataan)}${keyHint}</td>
+              <td>${formatPecahanMatematika(pernyataan)}${keyHint}</td>
               <td style="text-align:center;">
                 <label class="bs-choice"><input type="radio" name="${prefix}_bs_${s.no}_${idx}" ${val === 'B' ? 'checked' : ''} onchange="${fnBS}(${s.no}, ${idx}, 'B', ${s.opsi.length})" /> B</label>
               </td>
@@ -3129,11 +3261,11 @@
             optsHtml += `<option value="${escapeHtml(pil)}" ${selAttr}>${escapeHtml(pil)}</option>`;
           });
           const kunciPair = (showKey && s.jodohPilihan && s.jodohPilihan[idx])
-            ? `<div style="margin-top:5px;"><span class="preview-key-tag">✓ Pasangan Kunci: ${escapeHtml(s.jodohPilihan[idx])}</span></div>`
+            ? `<div style="margin-top:5px;"><span class="preview-key-tag">✓ Pasangan Kunci: ${formatPecahanMatematika(s.jodohPilihan[idx])}</span></div>`
             : '';
           html += `
             <div class="jodoh-row">
-              <div style="font-weight:600;">${idx + 1}. ${escapeHtml(premis)}</div>
+              <div style="font-weight:600;">${idx + 1}. ${formatPecahanMatematika(premis)}</div>
               <div>
                 <select class="form-control" onchange="${fnJodoh}(${s.no}, ${idx}, this.value, ${s.jodohPremis.length})">
                   ${optsHtml}
@@ -3185,7 +3317,8 @@
       }
 
       const pilihanJodoh = (appState.jodohShuffled && appState.jodohShuffled[s.no]) || s.jodohPilihan || [];
-      document.getElementById('soalBodyContainer').innerHTML = buildSoalBodyHtml(s, appState.answers[s.no], {
+      const soalBodyEl = document.getElementById('soalBodyContainer');
+      soalBodyEl.innerHTML = buildSoalBodyHtml(s, appState.answers[s.no], {
         namePrefix: 'exam',
         jodohPilihan: pilihanJodoh,
         showKey: false,
@@ -3195,6 +3328,7 @@
         onJodoh: 'pilihJodoh',
         onTeks: 'isiTeks'
       });
+      renderMatematikaContainer(soalBodyEl);
     }
 
     function pilihPG(noSoal, kode) {
@@ -4555,12 +4689,13 @@
 
       const rowsHtml = soalMapel.map(s => {
         const ringkasan = (s.stimulus ? '[' + s.stimulus.slice(0, 40) + '...] ' : '') + s.pertanyaan;
+        const ringkasanPotong = ringkasan.slice(0, 120) + (ringkasan.length > 120 ? '...' : '');
         return `
           <tr>
             <td><strong>${s.no}</strong></td>
             <td><span class="badge badge-info">${escapeHtml(s.jenis)}</span></td>
-            <td>${escapeHtml(ringkasan.slice(0, 120))}${ringkasan.length > 120 ? '...' : ''}</td>
-            <td><strong>${escapeHtml(s.kunci || s.kataKunciUraian || '-')}</strong></td>
+            <td>${formatPecahanMatematika(ringkasanPotong)}</td>
+            <td><strong>${formatPecahanMatematika(s.kunci || s.kataKunciUraian || '-')}</strong></td>
             <td>${s.skorMaks}</td>
             <td style="white-space:nowrap;">
               <button type="button" class="btn btn-outline btn-sm" style="border-color:var(--primary); color:var(--primary);" onclick="bukaPratinjauSatuSoal(${s.rowIndex})" title="Pratinjau tampilan soal ini di layar siswa">👁 Pratinjau</button>
@@ -4601,6 +4736,7 @@
           </div>
         </div>
       `;
+      renderMatematikaContainer('proctorContentContainer');
     }
 
     // ---------------------------------------------------------
@@ -4942,7 +5078,7 @@
         keyPanelHtml = `
           <div class="preview-key-box">
             <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-              <div><strong>🔑 Kunci / Acuan:</strong> ${escapeHtml(labelKunci)}</div>
+              <div><strong>🔑 Kunci / Acuan:</strong> ${formatPecahanMatematika(labelKunci)}</div>
               <span class="badge badge-online">Bobot Maks: ${s.skorMaks} Poin</span>
             </div>
             ${simStatusHtml}
@@ -5012,6 +5148,7 @@
             </aside>
           </div>`;
       }
+      renderMatematikaContainer(stage);
     }
 
     function previewPilihPG(noSoal, kode) {
@@ -5630,7 +5767,7 @@
               { k: 'A', t: s.opsiA }, { k: 'B', t: s.opsiB }, { k: 'C', t: s.opsiC }, { k: 'D', t: s.opsiD }, { k: 'E', t: s.opsiE }
             ].filter(o => o.t);
             opsiDetail = '<div style="font-size:0.84rem; color:#334155; margin:4px 0;">' +
-              listOpsi.map(o => `<div>${o.k}. ${escapeHtml(o.t)}</div>`).join('') + '</div>';
+              listOpsi.map(o => `<div>${o.k}. ${formatPecahanMatematika(o.t)}</div>`).join('') + '</div>';
           }
 
           let catatanKoreksiHtml = '';
@@ -5653,7 +5790,7 @@
 
           const keyBox = showKey
             ? `<div style="margin-top:6px; padding:6px 10px; background:#f0fdf4; border-left:3px solid #16a34a; font-size:0.83rem;">
-                 <strong>Kunci Jawaban:</strong> ${escapeHtml(s.kunci || s.kataKunciUraian || 'Sesuai Rubrik / Koreksi Guru')}
+                 <strong>Kunci Jawaban:</strong> ${formatPecahanMatematika(s.kunci || s.kataKunciUraian || 'Sesuai Rubrik / Koreksi Guru')}
                </div>`
             : '';
 
@@ -5663,11 +5800,11 @@
                 <strong>Soal No. ${s.no} (${escapeHtml(s.jenis)})</strong>
                 ${badgeStatus}
               </div>
-              ${s.stimulus ? `<div style="font-size:0.84rem; color:#475569; margin-bottom:4px;">${escapeHtml(s.stimulus)}</div>` : ''}
-              <div style="font-weight:600; margin-bottom:4px;">${escapeHtml(s.pertanyaan)}</div>
+              ${s.stimulus ? `<div style="font-size:0.84rem; color:#475569; margin-bottom:4px;">${formatPecahanMatematika(s.stimulus)}</div>` : ''}
+              <div style="font-weight:600; margin-bottom:4px;">${formatPecahanMatematika(s.pertanyaan)}</div>
               ${opsiDetail}
               <div style="margin-top:6px; font-size:0.88rem;">
-                <strong>Jawaban Peserta:</strong> <span style="color:var(--primary-dark); font-weight:700;">${escapeHtml(jwbMurid)}</span>
+                <strong>Jawaban Peserta:</strong> <span style="color:var(--primary-dark); font-weight:700;">${formatPecahanMatematika(jwbMurid)}</span>
               </div>
               ${catatanKoreksiHtml}
               ${keyBox}
@@ -5721,6 +5858,7 @@
         </div>
         ${ljmDocHtml}
       `;
+      renderMatematikaContainer('proctorContentContainer');
     }
 
     // ---------------------------------------------------------
@@ -5981,15 +6119,15 @@
                 <span class="badge badge-info">Poin Maksimal: ${maksBulat}</span>
               </div>
 
-              ${s.stimulus ? `<div style="font-size:0.84rem; color:#475569; margin-bottom:4px;">${escapeHtml(s.stimulus)}</div>` : ''}
-              <div style="font-weight:700; margin-bottom:6px;">${escapeHtml(s.pertanyaan)}</div>
+              ${s.stimulus ? `<div style="font-size:0.84rem; color:#475569; margin-bottom:4px;">${formatPecahanMatematika(s.stimulus)}</div>` : ''}
+              <div style="font-weight:700; margin-bottom:6px;">${formatPecahanMatematika(s.pertanyaan)}</div>
               <div style="font-size:0.8rem; color:#166534; margin-bottom:8px;">
-                <strong>Acuan Kunci:</strong> ${escapeHtml(kunciAcuan || '(Penilaian kontekstual)')}
+                <strong>Acuan Kunci:</strong> ${formatPecahanMatematika(kunciAcuan || '(Penilaian kontekstual)')}
               </div>
 
               <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:9px 12px; font-size:0.88rem;">
                 <div style="font-size:0.76rem; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:2px;">Jawaban Murid</div>
-                <div style="font-weight:600; color:var(--text);">${escapeHtml(jwbSiswa)}</div>
+                <div style="font-weight:600; color:var(--text);">${formatPecahanMatematika(jwbSiswa)}</div>
               </div>
 
               <div class="koreksi-ai-box ${statusKontrol === 'Belum Terkoreksi AI' ? 'is-pending' : ''}">
@@ -6019,6 +6157,7 @@
         }).join('');
       }
 
+      renderMatematikaContainer(itemsContainer);
       updateLivePreviewDetailKoreksi();
       document.getElementById('modalDetailKoreksiGuru').classList.add('open');
     }
