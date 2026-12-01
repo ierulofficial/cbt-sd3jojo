@@ -2899,7 +2899,7 @@
           <textarea id="fSoalPertanyaan" class="form-control" rows="2" placeholder="Tulis pertanyaan soal di sini..." required></textarea>
         </div>
 
-        <div id="fSoalOpsiWrapper">
+<div id="fSoalOpsiWrapper">
           <div style="font-size:0.8rem; color:var(--primary); font-weight:700; margin-bottom:8px;" id="fSoalHintJenis">
             Isi pilihan jawaban A sampai D/E.
           </div>
@@ -2935,110 +2935,6 @@
             </div>
           </div>
         </div>
-
-            <div class="form-group">
-              <label for="fSoalOpsiB">Opsi B / Baris 2</label>
-              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiB">
-                <input type="text" id="fSoalOpsiB" class="form-control" oninput="syncManualTagGambarOpsi('B')" />
-                <input type="hidden" id="fSoalOpsiImgUrlB" value="" />
-                <input type="file" id="fSoalOpsiFileB" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'B')" />
-                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiB" onclick="triggerPilihGambarOpsi('B')" title="Unggah Gambar untuk Opsi B">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                    <circle cx="12" cy="13" r="4"></circle>
-                  </svg>
-                </button>
-              </div>
-              <div id="fSoalOpsiStatusB" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
-              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapB" style="display:none;">
-                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                  <img id="fSoalOpsiPreviewImgB" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi B" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi B')" />
-                  <div style="min-width:0;">
-                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi B</div>
-                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
-                  </div>
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('B')">Hapus Gambar Opsi</button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="fSoalOpsiC">Opsi C / Baris 3</label>
-              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiC">
-                <input type="text" id="fSoalOpsiC" class="form-control" oninput="syncManualTagGambarOpsi('C')" />
-                <input type="hidden" id="fSoalOpsiImgUrlC" value="" />
-                <input type="file" id="fSoalOpsiFileC" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'C')" />
-                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiC" onclick="triggerPilihGambarOpsi('C')" title="Unggah Gambar untuk Opsi C">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                    <circle cx="12" cy="13" r="4"></circle>
-                  </svg>
-                </button>
-              </div>
-              <div id="fSoalOpsiStatusC" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
-              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapC" style="display:none;">
-                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                  <img id="fSoalOpsiPreviewImgC" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi C" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi C')" />
-                  <div style="min-width:0;">
-                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi C</div>
-                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
-                  </div>
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('C')">Hapus Gambar Opsi</button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="fSoalOpsiD">Opsi D / Baris 4</label>
-              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiD">
-                <input type="text" id="fSoalOpsiD" class="form-control" oninput="syncManualTagGambarOpsi('D')" />
-                <input type="hidden" id="fSoalOpsiImgUrlD" value="" />
-                <input type="file" id="fSoalOpsiFileD" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'D')" />
-                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiD" onclick="triggerPilihGambarOpsi('D')" title="Unggah Gambar untuk Opsi D">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                    <circle cx="12" cy="13" r="4"></circle>
-                  </svg>
-                </button>
-              </div>
-              <div id="fSoalOpsiStatusD" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
-              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapD" style="display:none;">
-                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                  <img id="fSoalOpsiPreviewImgD" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi D" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi D')" />
-                  <div style="min-width:0;">
-                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi D</div>
-                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
-                  </div>
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('D')">Hapus Gambar Opsi</button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="fSoalOpsiE">Opsi E / Baris 5 (Opsional)</label>
-              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiE">
-                <input type="text" id="fSoalOpsiE" class="form-control" oninput="syncManualTagGambarOpsi('E')" />
-                <input type="hidden" id="fSoalOpsiImgUrlE" value="" />
-                <input type="file" id="fSoalOpsiFileE" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'E')" />
-                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiE" onclick="triggerPilihGambarOpsi('E')" title="Unggah Gambar untuk Opsi E">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                    <circle cx="12" cy="13" r="4"></circle>
-                  </svg>
-                </button>
-              </div>
-              <div id="fSoalOpsiStatusE" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
-              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapE" style="display:none;">
-                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                  <img id="fSoalOpsiPreviewImgE" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi E" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi E')" />
-                  <div style="min-width:0;">
-                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi E</div>
-                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
-                  </div>
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('E')">Hapus Gambar Opsi</button>
-              </div>
-            </div>
 
             <div class="form-group">
               <label for="fSoalGambar">Link Gambar Google Drive (Opsional)</label>
