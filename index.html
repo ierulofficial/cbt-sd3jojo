@@ -998,6 +998,83 @@
       color: #fff;
     }
 
+    /* TATA LETAK GRID 2 KOLOM OTOMATIS UNTUK OPSI BERGAMBAR */
+    .opt-list.has-opt-images {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 479px) {
+      .opt-list.has-opt-images {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .opt-list.has-opt-images .opt-item {
+      height: 100%;
+      flex-direction: row;
+      align-items: flex-start;
+    }
+
+    .opt-content-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .opt-img-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      max-width: 100%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    .opt-img-thumb {
+      max-height: 150px;
+      max-width: 100%;
+      width: auto;
+      border-radius: 8px;
+      object-fit: contain;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .btn-opt-zoom {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: zoom-in;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: background 0.15s ease;
+    }
+
+    .btn-opt-zoom:hover {
+      background: var(--primary);
+    }
+
+    .opt-text-caption {
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
     /* BS TABLE */
     .bs-table {
       width: 100%;
@@ -1601,6 +1678,105 @@
       flex: 1;
       min-width: 0;
       word-break: break-word;
+    }
+
+    /* UNGGAH GAMBAR MINI PADA INPUT OPSI JAWABAN (A-E) */
+    .opt-input-upload-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .opt-input-upload-wrap.has-cam-btn .form-control {
+      padding-right: 42px;
+    }
+
+    .btn-opt-cam-upload {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1px solid #bae6fd;
+      border-radius: 7px;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+
+    .btn-opt-cam-upload:hover:not(:disabled) {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-opt-cam-upload:disabled {
+      opacity: 0.75;
+      cursor: wait;
+    }
+
+    .btn-opt-cam-upload.is-uploading svg {
+      animation: spinRefreshIcon 0.85s linear infinite;
+    }
+
+    .opt-form-preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 9px;
+    }
+
+    .opt-form-preview-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      flex-shrink: 0;
+      cursor: zoom-in;
+    }
+
+    /* MODAL LIGHTBOX ZOOM GAMBAR OPSI */
+    #modalZoomGambarOpsi {
+      z-index: 99998 !important;
+    }
+
+    .zoom-img-card {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 92vw;
+      max-height: 92vh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.45);
+      animation: popIn 0.2s ease;
+    }
+
+    .zoom-img-card img {
+      max-width: 86vw;
+      max-height: 76vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
     }
 
     /* Pastikan popup/dialog notifikasi selalu berada di atas seluruh modal */
@@ -2568,11 +2744,136 @@
             Isi pilihan jawaban A sampai D/E.
           </div>
           <div class="grid-2">
-            <div class="form-group"><label>Opsi A / Baris 1</label><input type="text" id="fSoalOpsiA" class="form-control" /></div>
-            <div class="form-group"><label>Opsi B / Baris 2</label><input type="text" id="fSoalOpsiB" class="form-control" /></div>
-            <div class="form-group"><label>Opsi C / Baris 3</label><input type="text" id="fSoalOpsiC" class="form-control" /></div>
-            <div class="form-group"><label>Opsi D / Baris 4</label><input type="text" id="fSoalOpsiD" class="form-control" /></div>
-            <div class="form-group"><label>Opsi E / Baris 5 (Opsional)</label><input type="text" id="fSoalOpsiE" class="form-control" /></div>
+            <div class="form-group">
+              <label for="fSoalOpsiA">Opsi A / Baris 1</label>
+              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiA">
+                <input type="text" id="fSoalOpsiA" class="form-control" oninput="syncManualTagGambarOpsi('A')" />
+                <input type="hidden" id="fSoalOpsiImgUrlA" value="" />
+                <input type="file" id="fSoalOpsiFileA" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'A')" />
+                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiA" onclick="triggerPilihGambarOpsi('A')" title="Unggah Gambar untuk Opsi A">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div id="fSoalOpsiStatusA" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
+              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapA" style="display:none;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <img id="fSoalOpsiPreviewImgA" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi A" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi A')" />
+                  <div style="min-width:0;">
+                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi A</div>
+                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('A')">Hapus Gambar Opsi</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fSoalOpsiB">Opsi B / Baris 2</label>
+              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiB">
+                <input type="text" id="fSoalOpsiB" class="form-control" oninput="syncManualTagGambarOpsi('B')" />
+                <input type="hidden" id="fSoalOpsiImgUrlB" value="" />
+                <input type="file" id="fSoalOpsiFileB" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'B')" />
+                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiB" onclick="triggerPilihGambarOpsi('B')" title="Unggah Gambar untuk Opsi B">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div id="fSoalOpsiStatusB" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
+              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapB" style="display:none;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <img id="fSoalOpsiPreviewImgB" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi B" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi B')" />
+                  <div style="min-width:0;">
+                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi B</div>
+                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('B')">Hapus Gambar Opsi</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fSoalOpsiC">Opsi C / Baris 3</label>
+              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiC">
+                <input type="text" id="fSoalOpsiC" class="form-control" oninput="syncManualTagGambarOpsi('C')" />
+                <input type="hidden" id="fSoalOpsiImgUrlC" value="" />
+                <input type="file" id="fSoalOpsiFileC" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'C')" />
+                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiC" onclick="triggerPilihGambarOpsi('C')" title="Unggah Gambar untuk Opsi C">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div id="fSoalOpsiStatusC" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
+              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapC" style="display:none;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <img id="fSoalOpsiPreviewImgC" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi C" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi C')" />
+                  <div style="min-width:0;">
+                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi C</div>
+                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('C')">Hapus Gambar Opsi</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fSoalOpsiD">Opsi D / Baris 4</label>
+              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiD">
+                <input type="text" id="fSoalOpsiD" class="form-control" oninput="syncManualTagGambarOpsi('D')" />
+                <input type="hidden" id="fSoalOpsiImgUrlD" value="" />
+                <input type="file" id="fSoalOpsiFileD" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'D')" />
+                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiD" onclick="triggerPilihGambarOpsi('D')" title="Unggah Gambar untuk Opsi D">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div id="fSoalOpsiStatusD" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
+              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapD" style="display:none;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <img id="fSoalOpsiPreviewImgD" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi D" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi D')" />
+                  <div style="min-width:0;">
+                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi D</div>
+                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('D')">Hapus Gambar Opsi</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fSoalOpsiE">Opsi E / Baris 5 (Opsional)</label>
+              <div class="opt-input-upload-wrap has-cam-btn" id="wrapInputOpsiE">
+                <input type="text" id="fSoalOpsiE" class="form-control" oninput="syncManualTagGambarOpsi('E')" />
+                <input type="hidden" id="fSoalOpsiImgUrlE" value="" />
+                <input type="file" id="fSoalOpsiFileE" accept="image/*" hidden onchange="handlePilihFileGambarOpsi(event, 'E')" />
+                <button type="button" class="btn-opt-cam-upload" id="btnUploadOpsiE" onclick="triggerPilihGambarOpsi('E')" title="Unggah Gambar untuk Opsi E">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div id="fSoalOpsiStatusE" style="font-size:0.72rem; color:var(--muted); margin-top:3px;"></div>
+              <div class="opt-form-preview-box" id="fSoalOpsiPreviewWrapE" style="display:none;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                  <img id="fSoalOpsiPreviewImgE" class="opt-form-preview-thumb" src="" alt="Pratinjau Opsi E" onclick="bukaZoomGambarOpsi(this.src, 'Pratinjau Gambar Opsi E')" />
+                  <div style="min-width:0;">
+                    <div style="font-size:0.74rem; font-weight:700; color:var(--text);">Gambar Opsi E</div>
+                    <div style="font-size:0.69rem; color:var(--success);">Siap disimpan</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.71rem;" onclick="hapusGambarOpsiInput('E')">Hapus Gambar Opsi</button>
+              </div>
+            </div>
+
             <div class="form-group">
               <label for="fSoalGambar">Link Gambar Google Drive (Opsional)</label>
               <div class="input-upload-group">
@@ -2825,6 +3126,17 @@
           <button type="submit" class="btn btn-primary" id="btnSimpanDetailKoreksi">💾 Simpan Koreksi Manual Guru</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL 10: ZOOM / PERBESAR GAMBAR OPSI JAWABAN -->
+  <div class="modal-backdrop" id="modalZoomGambarOpsi" onclick="if(event.target===this)tutupZoomGambarOpsi()">
+    <div class="zoom-img-card">
+      <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <strong id="zoomGambarOpsiTitle" style="font-size:0.92rem; color:var(--primary-dark);">Pratinjau Gambar Opsi</strong>
+        <button type="button" class="btn btn-danger btn-sm" onclick="tutupZoomGambarOpsi()">✕ Tutup</button>
+      </div>
+      <img id="zoomGambarOpsiImg" src="" alt="Perbesaran Gambar Opsi" />
     </div>
   </div>
 
@@ -3497,6 +3809,72 @@
       } catch (e) {}
     }
 
+    function parseKontenOpsi(rawOpsi) {
+      const raw = String(rawOpsi ?? '');
+      const match = raw.match(/\[IMG:\s*([^\]]+?)\s*\]/i);
+      if (!match) {
+        return {
+          teks: raw.trim(),
+          gambarUrl: '',
+          rawGambarUrl: '',
+          hasImage: false
+        };
+      }
+      const rawUrl = String(match[1] || '').trim();
+      const teksBersih = raw.replace(/\[IMG:\s*([^\]]+?)\s*\]/gi, '').trim();
+      return {
+        teks: teksBersih,
+        gambarUrl: konversiUrlPreviewGambar(rawUrl),
+        rawGambarUrl: rawUrl,
+        hasImage: Boolean(rawUrl)
+      };
+    }
+
+    function gabungKontenOpsi(teks, gambarUrl) {
+      const cleanText = String(teks || '').replace(/\[IMG:\s*([^\]]+?)\s*\]/gi, '').trim();
+      const cleanUrl = String(gambarUrl || '').trim();
+      if (!cleanUrl) return cleanText;
+      return cleanText ? (cleanText + ' [IMG:' + cleanUrl + ']') : ('[IMG:' + cleanUrl + ']');
+    }
+
+    function bukaZoomGambarOpsi(url, title) {
+      const modal = document.getElementById('modalZoomGambarOpsi');
+      const imgEl = document.getElementById('zoomGambarOpsiImg');
+      const titleEl = document.getElementById('zoomGambarOpsiTitle');
+      if (!modal || !imgEl) return;
+      imgEl.src = konversiUrlPreviewGambar(url);
+      if (titleEl) titleEl.textContent = title || 'Perbesaran Gambar Opsi';
+      modal.classList.add('open');
+    }
+
+    function tutupZoomGambarOpsi() {
+      const modal = document.getElementById('modalZoomGambarOpsi');
+      const imgEl = document.getElementById('zoomGambarOpsiImg');
+      if (modal) modal.classList.remove('open');
+      if (imgEl) imgEl.removeAttribute('src');
+    }
+
+    function renderKontenOpsi(teksOpsi, labelOpsi) {
+      const parsed = parseKontenOpsi(teksOpsi);
+      if (!parsed.hasImage) {
+        return formatPecahanMatematika(parsed.teks);
+      }
+      const safeUrl = escapeHtml(parsed.gambarUrl);
+      const safeLabel = escapeHtml(labelOpsi || 'Opsi Jawaban');
+      const imgHtml = `
+        <div class="opt-img-box">
+          <img class="opt-img-thumb" src="${safeUrl}" alt="${safeLabel}" loading="lazy"
+            onclick="event.stopPropagation(); bukaZoomGambarOpsi('${safeUrl}', '${safeLabel}')" />
+          <button type="button" class="btn-opt-zoom"
+            onclick="event.stopPropagation(); bukaZoomGambarOpsi('${safeUrl}', '${safeLabel}')"
+            title="Perbesar gambar opsi">🔍 Perbesar</button>
+        </div>`;
+      const textHtml = parsed.teks
+        ? `<div class="opt-text-caption">${formatPecahanMatematika(parsed.teks)}</div>`
+        : '';
+      return `<div class="opt-content-wrap">${imgHtml}${textHtml}</div>`;
+    }
+
     function getNamaJenisSoal(jenis) {
       const map = {
         PG: 'Pilihan Ganda',
@@ -3567,14 +3945,15 @@
 
       if (s.jenis === 'PG') {
         const kunciPG = String(s.kunci || '').trim().toUpperCase();
-        html += '<div class="opt-list">';
+        const hasOptImages = Array.isArray(s.opsi) && s.opsi.some(o => parseKontenOpsi(o.teks).hasImage);
+        html += `<div class="opt-list ${hasOptImages ? 'has-opt-images' : ''}">`;
         s.opsi.forEach(o => {
           const isSel = curAns === o.kode;
           const isKey = showKey && kunciPG === o.kode;
           html += `
             <div class="opt-item ${isSel ? 'selected' : ''} ${isKey ? 'preview-key-correct' : ''}" onclick="${fnPG}(${s.no}, '${o.kode}')">
               <div class="opt-key">${o.kode}</div>
-              <div style="flex:1;">${formatPecahanMatematika(o.teks)}</div>
+              <div style="flex:1; min-width:0;">${renderKontenOpsi(o.teks, 'Opsi ' + o.kode + ' (Soal No. ' + s.no + ')')}</div>
               ${isKey ? '<span class="preview-key-tag">✓ Kunci</span>' : ''}
             </div>`;
         });
@@ -3583,15 +3962,16 @@
       } else if (s.jenis === 'MCMA') {
         const arr = Array.isArray(curAns) ? curAns : [];
         const kunciArr = String(s.kunci || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
+        const hasOptImages = Array.isArray(s.opsi) && s.opsi.some(o => parseKontenOpsi(o.teks).hasImage);
         html += '<div style="font-size:0.82rem; color:var(--primary); font-weight:700; margin-bottom:8px;">Pilih lebih dari satu jawaban yang benar:</div>';
-        html += '<div class="opt-list">';
+        html += `<div class="opt-list ${hasOptImages ? 'has-opt-images' : ''}">`;
         s.opsi.forEach(o => {
           const isSel = arr.includes(o.kode);
           const isKey = showKey && kunciArr.includes(o.kode);
           html += `
             <div class="opt-item ${isSel ? 'selected' : ''} ${isKey ? 'preview-key-correct' : ''}" onclick="${fnMCMA}(${s.no}, '${o.kode}')">
               <div class="opt-key">${isSel ? '✓' : o.kode}</div>
-              <div style="flex:1;"><strong>${o.kode}.</strong> ${formatPecahanMatematika(o.teks)}</div>
+              <div style="flex:1; min-width:0;">${hasOptImages ? '' : '<strong>' + o.kode + '.</strong> '}${renderKontenOpsi(o.teks, 'Opsi ' + o.kode + ' (Soal No. ' + s.no + ')')}</div>
               ${isKey ? '<span class="preview-key-tag">✓ Kunci</span>' : ''}
             </div>`;
         });
@@ -5800,11 +6180,16 @@
       const rowsHtml = soalMapel.map(s => {
         const ringkasan = (s.stimulus ? '[' + s.stimulus.slice(0, 40) + '...] ' : '') + s.pertanyaan;
         const ringkasanPotong = ringkasan.slice(0, 120) + (ringkasan.length > 120 ? '...' : '');
+        const hasOpsiBergambar = (s.jenis === 'PG' || s.jenis === 'MCMA') &&
+          [s.opsiA, s.opsiB, s.opsiC, s.opsiD, s.opsiE].some(v => parseKontenOpsi(v).hasImage);
+        const badgeOpsiImg = hasOpsiBergambar
+          ? ' <span class="badge badge-abk" style="margin-left:4px; font-size:0.7rem;">🖼️ Opsi Bergambar</span>'
+          : '';
         return `
           <tr>
             <td><strong>${s.no}</strong></td>
             <td><span class="badge badge-info">${escapeHtml(s.jenis)}</span></td>
-            <td>${formatPecahanMatematika(ringkasanPotong)}</td>
+            <td>${formatPecahanMatematika(ringkasanPotong)}${badgeOpsiImg}</td>
             <td><strong>${formatPecahanMatematika(s.kunci || s.kataKunciUraian || '-')}</strong></td>
             <td>${s.skorMaks}</td>
             <td style="white-space:nowrap;">
@@ -6381,14 +6766,28 @@
       const jenis = document.getElementById('fSoalJenis').value;
       const hintEl = document.getElementById('fSoalHintJenis');
       const hints = {
-        PG: 'PG: Isi Opsi A sampai D/E. Kunci Jawaban diisi 1 huruf (contoh: B).',
-        MCMA: 'MCMA: Isi Opsi A sampai D/E. Kunci Jawaban dipisah koma (contoh: A,C,D).',
+        PG: 'PG: Isi Opsi A sampai D/E (teks dan/atau ikon kamera untuk gambar opsi). Kunci Jawaban diisi 1 huruf (contoh: B).',
+        MCMA: 'MCMA: Isi Opsi A sampai D/E (teks dan/atau ikon kamera untuk gambar opsi). Kunci Jawaban dipisah koma (contoh: A,C,D).',
         BS: 'BS: Isi Pernyataan 1 s.d. 5 pada Opsi A–E. Kunci Jawaban dipisah koma B/S (contoh: B,S,B,S).',
         JODOH: 'JODOH: Format tiap baris Premis==Pasangan (contoh: 2 x 5==10).',
         ISIAN: 'ISIAN: Kosongkan opsi A–E. Isi Kunci Jawaban sebagai acuan koreksi kontekstual Gemini AI.',
         URAIAN: 'URAIAN: Kosongkan opsi A–E. Isi Kunci Jawaban dan/atau acuan rubrik penilaian untuk koreksi kontekstual Gemini AI.'
       };
       hintEl.textContent = hints[jenis] || '';
+
+      const allowOptImg = jenis === 'PG' || jenis === 'MCMA';
+      ['A', 'B', 'C', 'D', 'E'].forEach(huruf => {
+        const btn = document.getElementById('btnUploadOpsi' + huruf);
+        const wrap = document.getElementById('wrapInputOpsi' + huruf);
+        const prevWrap = document.getElementById('fSoalOpsiPreviewWrap' + huruf);
+        const urlInp = document.getElementById('fSoalOpsiImgUrl' + huruf);
+        if (btn) btn.style.display = allowOptImg ? 'inline-flex' : 'none';
+        if (wrap) wrap.classList.toggle('has-cam-btn', allowOptImg);
+        if (prevWrap) {
+          const hasUrl = urlInp && String(urlInp.value || '').trim() !== '';
+          prevWrap.style.display = (allowOptImg && hasUrl) ? 'flex' : 'none';
+        }
+      });
     }
 
     let isUploadingGambarSoal = false;
@@ -6629,6 +7028,167 @@
       }
     }
 
+    let uploadingOpsiMap = { A: false, B: false, C: false, D: false, E: false };
+
+    function isAnyOpsiUploading() {
+      return Object.values(uploadingOpsiMap).some(Boolean);
+    }
+
+    function setUiUploadGambarOpsi(huruf, uploading, statusMsg) {
+      uploadingOpsiMap[huruf] = Boolean(uploading);
+      const btn = document.getElementById('btnUploadOpsi' + huruf);
+      const statusEl = document.getElementById('fSoalOpsiStatus' + huruf);
+      const btnSave = document.getElementById('btnSaveSoal');
+
+      if (btn) {
+        btn.disabled = Boolean(uploading);
+        btn.classList.toggle('is-uploading', Boolean(uploading));
+      }
+      if (statusEl && statusMsg !== undefined) {
+        statusEl.textContent = statusMsg;
+      }
+      if (btnSave) {
+        btnSave.disabled = isUploadingGambarSoal || isAnyOpsiUploading();
+      }
+    }
+
+    function refreshPreviewGambarOpsi(huruf) {
+      const urlInp = document.getElementById('fSoalOpsiImgUrl' + huruf);
+      const wrapEl = document.getElementById('fSoalOpsiPreviewWrap' + huruf);
+      const imgEl = document.getElementById('fSoalOpsiPreviewImg' + huruf);
+      const jenis = document.getElementById('fSoalJenis') ? document.getElementById('fSoalJenis').value : 'PG';
+      if (!urlInp || !wrapEl || !imgEl) return;
+
+      const rawUrl = String(urlInp.value || '').trim();
+      const allowOptImg = jenis === 'PG' || jenis === 'MCMA';
+      if (!rawUrl || !allowOptImg) {
+        wrapEl.style.display = 'none';
+        imgEl.removeAttribute('src');
+        return;
+      }
+
+      imgEl.src = konversiUrlPreviewGambar(rawUrl);
+      wrapEl.style.display = 'flex';
+    }
+
+    function syncManualTagGambarOpsi(huruf) {
+      const txtInp = document.getElementById('fSoalOpsi' + huruf);
+      const urlInp = document.getElementById('fSoalOpsiImgUrl' + huruf);
+      if (!txtInp || !urlInp) return;
+
+      const val = String(txtInp.value || '');
+      if (/\[IMG:\s*([^\]]+?)\s*\]/i.test(val)) {
+        const parsed = parseKontenOpsi(val);
+        txtInp.value = parsed.teks;
+        urlInp.value = parsed.rawGambarUrl || parsed.gambarUrl;
+        refreshPreviewGambarOpsi(huruf);
+      }
+    }
+
+    function triggerPilihGambarOpsi(huruf) {
+      if (uploadingOpsiMap[huruf]) return;
+      const fileInp = document.getElementById('fSoalOpsiFile' + huruf);
+      if (fileInp) {
+        fileInp.value = '';
+        fileInp.click();
+      }
+    }
+
+    function hapusGambarOpsiInput(huruf) {
+      const urlInp = document.getElementById('fSoalOpsiImgUrl' + huruf);
+      const fileInp = document.getElementById('fSoalOpsiFile' + huruf);
+      const statusEl = document.getElementById('fSoalOpsiStatus' + huruf);
+      if (urlInp) urlInp.value = '';
+      if (fileInp) fileInp.value = '';
+      if (statusEl) statusEl.textContent = '';
+      refreshPreviewGambarOpsi(huruf);
+    }
+
+    async function handlePilihFileGambarOpsi(event, huruf) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        bukaDialogCbt({
+          type: 'error',
+          title: 'Format Berkas Tidak Valid',
+          message: 'Silakan pilih file gambar (JPG, PNG, atau WebP) untuk opsi ' + huruf + '.',
+          confirmText: 'Tutup'
+        });
+        event.target.value = '';
+        return;
+      }
+
+      if (typeof google === 'undefined' || !google.script) {
+        bukaDialogCbt({
+          type: 'error',
+          title: 'Server Tidak Terhubung',
+          message: 'Unggah gambar otomatis hanya berjalan di Web App Google Apps Script.',
+          confirmText: 'Tutup'
+        });
+        return;
+      }
+
+      setUiUploadGambarOpsi(huruf, true, 'Mengunggah gambar opsi ' + huruf + '...');
+
+      try {
+        const compressed = await kompresGambarSoalCanvas(file, 600, 0.8);
+        google.script.run
+          .withSuccessHandler(res => {
+            setUiUploadGambarOpsi(huruf, false, '');
+            const fileInp = document.getElementById('fSoalOpsiFile' + huruf);
+            if (fileInp) fileInp.value = '';
+
+            if (res && res.success && res.url) {
+              document.getElementById('fSoalOpsiImgUrl' + huruf).value = res.url;
+              refreshPreviewGambarOpsi(huruf);
+            } else {
+              const friendlyMsg = formatPesanErrorUploadDrive(res && res.message);
+              document.getElementById('fSoalOpsiStatus' + huruf).textContent = 'Gagal unggah: ' + friendlyMsg;
+              bukaDialogCbt({
+                type: 'error',
+                title: 'Gagal Mengunggah Gambar Opsi ' + huruf,
+                message: friendlyMsg,
+                confirmText: 'Tutup'
+              });
+            }
+          })
+          .withFailureHandler(err => {
+            const friendlyMsg = formatPesanErrorUploadDrive(err);
+            setUiUploadGambarOpsi(huruf, false, 'Gagal unggah: ' + friendlyMsg);
+            const fileInp = document.getElementById('fSoalOpsiFile' + huruf);
+            if (fileInp) fileInp.value = '';
+            bukaDialogCbt({
+              type: 'error',
+              title: 'Gagal Mengunggah Gambar Opsi ' + huruf,
+              message: friendlyMsg,
+              confirmText: 'Tutup'
+            });
+          })
+          .uploadGambarSoal(compressed.base64Data, 'opsi_' + huruf + '_' + compressed.fileName, compressed.mimeType);
+      } catch (errCompress) {
+        const friendlyMsg = formatPesanErrorUploadDrive(errCompress);
+        setUiUploadGambarOpsi(huruf, false, '');
+        bukaDialogCbt({
+          type: 'error',
+          title: 'Gagal Memproses Gambar Opsi',
+          message: friendlyMsg,
+          confirmText: 'Tutup'
+        });
+      }
+    }
+
+    function resetSemuaInputGambarOpsi() {
+      ['A', 'B', 'C', 'D', 'E'].forEach(huruf => {
+        setUiUploadGambarOpsi(huruf, false, '');
+        const urlInp = document.getElementById('fSoalOpsiImgUrl' + huruf);
+        const fileInp = document.getElementById('fSoalOpsiFile' + huruf);
+        if (urlInp) urlInp.value = '';
+        if (fileInp) fileInp.value = '';
+        refreshPreviewGambarOpsi(huruf);
+      });
+    }
+
     function bukaModalTambahSoal() {
       const mapel = proctorState.selectedMapel || '';
       const existing = proctorState.data.soalList.filter(s => s.mapel === mapel);
@@ -6647,6 +7207,7 @@
       document.getElementById('fSoalOpsiC').value = '';
       document.getElementById('fSoalOpsiD').value = '';
       document.getElementById('fSoalOpsiE').value = '';
+      resetSemuaInputGambarOpsi();
       document.getElementById('fSoalGambar').value = '';
       document.getElementById('fSoalKunci').value = '';
       document.getElementById('fSoalSkor').value = '2';
@@ -6669,11 +7230,15 @@
       document.getElementById('fSoalJenis').value = s.jenis;
       document.getElementById('fSoalStimulus').value = s.stimulus;
       document.getElementById('fSoalPertanyaan').value = s.pertanyaan;
-      document.getElementById('fSoalOpsiA').value = s.opsiA;
-      document.getElementById('fSoalOpsiB').value = s.opsiB;
-      document.getElementById('fSoalOpsiC').value = s.opsiC;
-      document.getElementById('fSoalOpsiD').value = s.opsiD;
-      document.getElementById('fSoalOpsiE').value = s.opsiE;
+
+      ['A', 'B', 'C', 'D', 'E'].forEach(huruf => {
+        setUiUploadGambarOpsi(huruf, false, '');
+        const parsed = parseKontenOpsi(s['opsi' + huruf] || '');
+        document.getElementById('fSoalOpsi' + huruf).value = parsed.teks;
+        document.getElementById('fSoalOpsiImgUrl' + huruf).value = parsed.rawGambarUrl || parsed.gambarUrl;
+        refreshPreviewGambarOpsi(huruf);
+      });
+
       document.getElementById('fSoalGambar').value = s.linkGambar || '';
       document.getElementById('fSoalKunci').value = s.kunci;
       document.getElementById('fSoalSkor').value = s.skorMaks;
@@ -6688,29 +7253,38 @@
     function tutupModalFormSoal() {
       setUiUploadGambarSoal(false, '');
       setErrorUploadGambarSoal('');
+      resetSemuaInputGambarOpsi();
       document.getElementById('modalFormSoal').classList.remove('open');
     }
 
     function handleSimpanSoal(e) {
       e.preventDefault();
-      if (isUploadingGambarSoal) return;
+      if (isUploadingGambarSoal || isAnyOpsiUploading()) return;
       const btn = document.getElementById('btnSaveSoal');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
+
+      const jenisVal = document.getElementById('fSoalJenis').value;
+      const isPgOrMcma = jenisVal === 'PG' || jenisVal === 'MCMA';
+      const buildOpsiValue = (huruf) => {
+        const teks = document.getElementById('fSoalOpsi' + huruf).value;
+        const imgUrl = isPgOrMcma ? document.getElementById('fSoalOpsiImgUrl' + huruf).value : '';
+        return gabungKontenOpsi(teks, imgUrl);
+      };
 
       const payload = {
         rowIndex: Number(document.getElementById('fSoalRowIndex').value || 0),
         mapel: document.getElementById('fSoalMapel').value,
         agenda: document.getElementById('fSoalAgenda').value,
         no: Number(document.getElementById('fSoalNo').value),
-        jenis: document.getElementById('fSoalJenis').value,
+        jenis: jenisVal,
         stimulus: document.getElementById('fSoalStimulus').value,
         pertanyaan: document.getElementById('fSoalPertanyaan').value,
-        opsiA: document.getElementById('fSoalOpsiA').value,
-        opsiB: document.getElementById('fSoalOpsiB').value,
-        opsiC: document.getElementById('fSoalOpsiC').value,
-        opsiD: document.getElementById('fSoalOpsiD').value,
-        opsiE: document.getElementById('fSoalOpsiE').value,
+        opsiA: buildOpsiValue('A'),
+        opsiB: buildOpsiValue('B'),
+        opsiC: buildOpsiValue('C'),
+        opsiD: buildOpsiValue('D'),
+        opsiE: buildOpsiValue('E'),
         linkGambar: document.getElementById('fSoalGambar').value,
         kunci: document.getElementById('fSoalKunci').value,
         skorMaks: Number(document.getElementById('fSoalSkor').value),
@@ -6877,8 +7451,19 @@
             const listOpsi = [
               { k: 'A', t: s.opsiA }, { k: 'B', t: s.opsiB }, { k: 'C', t: s.opsiC }, { k: 'D', t: s.opsiD }, { k: 'E', t: s.opsiE }
             ].filter(o => o.t);
-            opsiDetail = '<div style="font-size:0.84rem; color:#334155; margin:4px 0;">' +
-              listOpsi.map(o => `<div>${o.k}. ${formatPecahanMatematika(o.t)}</div>`).join('') + '</div>';
+            const hasOptImages = listOpsi.some(o => parseKontenOpsi(o.t).hasImage);
+            const selectedCodes = String(jwbMurid || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
+            const keyCodes = showKey ? String(s.kunci || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean) : [];
+            opsiDetail = `<div class="opt-list ${hasOptImages ? 'has-opt-images' : ''}" style="margin:6px 0;">` +
+              listOpsi.map(o => {
+                const isSel = selectedCodes.includes(o.k);
+                const isKey = keyCodes.includes(o.k);
+                return `
+                  <div class="opt-item ${isSel ? 'selected' : ''} ${isKey ? 'preview-key-correct' : ''}" style="cursor:default; padding:8px 11px;">
+                    <div class="opt-key">${o.k}</div>
+                    <div style="flex:1; min-width:0;">${renderKontenOpsi(o.t, 'Opsi ' + o.k + ' (Soal No. ' + s.no + ')')}</div>
+                  </div>`;
+              }).join('') + '</div>';
           }
 
           let catatanKoreksiHtml = '';
