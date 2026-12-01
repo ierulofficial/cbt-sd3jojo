@@ -2934,40 +2934,7 @@
               <button type="button" class="btn btn-danger btn-sm" onclick="hapusGambarSoalInput()" title="Hapus gambar dari soal ini">🗑 Hapus</button>
             </div>
           </div>
-        </div>
-
-            <div class="form-group">
-              <label for="fSoalGambar">Link Gambar Google Drive (Opsional)</label>
-              <div class="input-upload-group">
-                <input type="text" id="fSoalGambar" class="form-control" placeholder="https://lh3.googleusercontent.com/d/... atau unggah →" oninput="refreshPreviewGambarSoal()" />
-                <input type="file" id="fSoalGambarFile" accept="image/*" hidden onchange="handlePilihFileGambarSoal(event)" />
-                <button type="button" class="btn-inline-upload" id="btnUploadGambarSoal" onclick="triggerPilihGambarSoal()" title="Unggah gambar dari perangkat ke Google Drive">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="17 8 12 3 7 8"></polyline>
-                    <line x1="12" y1="3" x2="12" y2="15"></line>
-                  </svg>
-                  <span id="btnUploadGambarSoalText">Unggah</span>
-                </button>
-              </div>
-              <div id="fSoalGambarStatus" style="font-size:0.75rem; color:var(--muted); margin-top:4px;"></div>
-              <div id="fSoalGambarErrorBox" class="soal-img-error-box" role="alert" style="display:none;">
-                <span class="soal-img-error-icon" aria-hidden="true">⚠️</span>
-                <div id="fSoalGambarErrorText" class="soal-img-error-text"></div>
-              </div>
-              <div class="soal-img-preview-box" id="fSoalGambarPreviewWrap" style="display:none;">
-                <div class="soal-img-preview-left">
-                  <img id="fSoalGambarPreviewImg" class="soal-img-thumb" src="" alt="Pratinjau Gambar Soal" />
-                  <div style="min-width:0;">
-                    <div style="font-size:0.78rem; font-weight:700; color:var(--text);">Pratinjau Gambar Soal</div>
-                    <div id="fSoalGambarPreviewNote" style="font-size:0.72rem; color:var(--success); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Siap ditampilkan pada layar ujian</div>
-                  </div>
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" onclick="hapusGambarSoalInput()" title="Hapus gambar dari soal ini">🗑 Hapus</button>
-              </div>
-            </div>
-          </div>
-        </div>
+        </div> <!-- Menutup #fSoalOpsiWrapper -->
 
         <div class="grid-2">
           <div class="form-group">
@@ -3798,6 +3765,15 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;')
         .replace(/\n/g, '<br>');
+    }
+
+    function escapeJsAttr(str) {
+      return escapeHtml(
+        String(str ?? '')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/\r?\n/g, ' ')
+      );
     }
 
     /**
@@ -6885,6 +6861,179 @@
         confirmText: 'Tutup Pratinjau',
         onConfirm: () => tutupModalPreviewSoal()
       });
+    }
+
+    let isUploadingGambarSoal = false;
+
+    function konversiUrlPreviewGambar(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      if (/^(data:image\/|blob:)/i.test(raw)) return raw;
+      const mFile = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (mFile) return 'https://lh3.googleusercontent.com/d/' + mFile[1];
+      const mIdParam = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (mIdParam && /drive\.google\.com/i.test(raw)) {
+        return 'https://lh3.googleusercontent.com/d/' + mIdParam[1];
+      }
+      return raw;
+    }
+
+    function formatPesanErrorUploadDrive(rawErr) {
+      const msg = rawErr && rawErr.message ? String(rawErr.message) : String(rawErr || 'Terjadi kesalahan saat mengunggah gambar.');
+      if (/izin|permission|access|drive/i.test(msg)) {
+        return msg + ' Pastikan izin Google Drive pada Web App Apps Script sudah disetujui.';
+      }
+      return msg;
+    }
+
+    function setUiUploadGambarSoal(uploading, statusText) {
+      isUploadingGambarSoal = Boolean(uploading);
+      const btn = document.getElementById('btnUploadGambarSoal');
+      const btnTxt = document.getElementById('btnUploadGambarSoalText');
+      const statusEl = document.getElementById('fSoalGambarStatus');
+      if (btn) {
+        btn.disabled = isUploadingGambarSoal;
+        btn.classList.toggle('is-uploading', isUploadingGambarSoal);
+      }
+      if (btnTxt) btnTxt.textContent = isUploadingGambarSoal ? 'Mengunggah...' : 'Unggah';
+      if (statusEl && statusText !== undefined) statusEl.textContent = statusText;
+      syncTombolSimpanSoalState();
+    }
+
+    function setErrorUploadGambarSoal(errorMsg) {
+      const box = document.getElementById('fSoalGambarErrorBox');
+      const txt = document.getElementById('fSoalGambarErrorText');
+      if (!box || !txt) return;
+      if (!errorMsg) {
+        box.style.display = 'none';
+        txt.textContent = '';
+      } else {
+        txt.textContent = errorMsg;
+        box.style.display = 'flex';
+      }
+    }
+
+    function refreshPreviewGambarSoal() {
+      const inp = document.getElementById('fSoalGambar');
+      const wrap = document.getElementById('fSoalGambarPreviewWrap');
+      const img = document.getElementById('fSoalGambarPreviewImg');
+      if (!inp || !wrap || !img) return;
+      const previewUrl = konversiUrlPreviewGambar(inp.value);
+      if (!previewUrl) {
+        wrap.style.display = 'none';
+        img.removeAttribute('src');
+        return;
+      }
+      img.src = previewUrl;
+      wrap.style.display = 'flex';
+    }
+
+    function triggerPilihGambarSoal() {
+      if (isUploadingGambarSoal) return;
+      const fileInp = document.getElementById('fSoalGambarFile');
+      if (fileInp) {
+        fileInp.value = '';
+        fileInp.click();
+      }
+    }
+
+    function hapusGambarSoalInput() {
+      const inp = document.getElementById('fSoalGambar');
+      const fileInp = document.getElementById('fSoalGambarFile');
+      if (inp) inp.value = '';
+      if (fileInp) fileInp.value = '';
+      setErrorUploadGambarSoal('');
+      setUiUploadGambarSoal(false, '');
+      refreshPreviewGambarSoal();
+    }
+
+    function kompresGambarSoalCanvas(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar dari perangkat.'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Berkas gambar tidak valid atau rusak.'));
+          img.onload = () => {
+            const limit = Number(maxDim) || 1000;
+            let w = img.width || limit;
+            let h = img.height || limit;
+            if (w > limit || h > limit) {
+              if (w >= h) {
+                h = Math.round((h * limit) / w);
+                w = limit;
+              } else {
+                w = Math.round((w * limit) / h);
+                h = limit;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            const isPng = file.type === 'image/png';
+            if (!isPng) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const outMime = isPng ? 'image/png' : 'image/jpeg';
+            const dataUrl = canvas.toDataURL(outMime, Number(quality) || 0.82);
+            const base64Data = dataUrl.split(',')[1] || '';
+            const baseName = String(file.name || 'gambar_soal').replace(/\.[^.]+$/, '');
+            const ext = isPng ? '.png' : '.jpg';
+            resolve({
+              base64Data: base64Data,
+              fileName: baseName + ext,
+              mimeType: outMime
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePilihFileGambarSoal(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        setErrorUploadGambarSoal('Format berkas harus berupa gambar (JPG, PNG, atau WebP).');
+        event.target.value = '';
+        return;
+      }
+
+      if (typeof google === 'undefined' || !google.script) {
+        setErrorUploadGambarSoal('Unggah gambar otomatis hanya berjalan pada Web App Google Apps Script.');
+        return;
+      }
+
+      setErrorUploadGambarSoal('');
+      setUiUploadGambarSoal(true, 'Mengompres & mengunggah gambar pokok soal ke Google Drive...');
+
+      try {
+        const compressed = await kompresGambarSoalCanvas(file, 1000, 0.82);
+        google.script.run
+          .withSuccessHandler(res => {
+            setUiUploadGambarSoal(false, '');
+            if (res && res.success && res.url) {
+              document.getElementById('fSoalGambar').value = res.url;
+              refreshPreviewGambarSoal();
+            } else {
+              setErrorUploadGambarSoal(formatPesanErrorUploadDrive(res && res.message));
+            }
+          })
+          .withFailureHandler(err => {
+            setUiUploadGambarSoal(false, '');
+            setErrorUploadGambarSoal(formatPesanErrorUploadDrive(err));
+          })
+          .uploadGambarSoal(compressed.base64Data, compressed.fileName, compressed.mimeType);
+      } catch (err) {
+        setUiUploadGambarSoal(false, '');
+        setErrorUploadGambarSoal(formatPesanErrorUploadDrive(err));
+      }
     }
 
     const HURUF_OPSI_LIST = ['A', 'B', 'C', 'D', 'E'];
