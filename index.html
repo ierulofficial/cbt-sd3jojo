@@ -1456,8 +1456,12 @@
     .receipt-table td:last-child { font-weight: 700; text-align: right; }
 
     /* =========================================================
-       DASHBOARD PROKTOR (PRA & PASCA ASESMEN)
+       DASHBOARD PROKTOR (SIDEBAR KIRI COLLAPSIBLE 2 KOLOM)
        ========================================================= */
+    .main-wrap.proctor-mode-active {
+      max-width: 1440px;
+    }
+
     .proctor-topbar {
       display: flex;
       flex-wrap: wrap;
@@ -1467,32 +1471,174 @@
       background: #fff;
       border: 1px solid #cbd5e1;
       border-radius: 14px;
-      padding: 14px 18px;
-      margin-bottom: 14px;
+      padding: 13px 18px;
+      margin-bottom: 16px;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .proctor-topbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .proctor-page-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      letter-spacing: 0.2px;
+    }
+
+    .proctor-topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .proctor-topbar-right .proctor-identity-stack {
+      align-items: flex-end;
+      text-align: right;
+      margin-top: 0;
+      padding-right: 4px;
+    }
+
+    /* TATA LETAK 2 KOLOM: SIDEBAR KIRI + KONTEN UTAMA KANAN */
+    .proctor-workspace {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .proctor-sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 10px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      position: sticky;
+      top: 86px;
+      z-index: 45;
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), padding 0.22s ease;
+    }
+
+    .proctor-sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 6px 10px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .proctor-sidebar-heading {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .btn-collapse-sidebar {
+      width: 32px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      color: var(--primary-dark);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .btn-collapse-sidebar:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .proctor-nav-group-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.65px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 10px 10px 5px;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .proctor-nav-group-label:first-of-type {
+      padding-top: 4px;
+      margin-top: 0;
+    }
+
+    .proctor-nav-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 8px 6px 2px;
     }
 
     .proctor-tabs {
       display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-bottom: 16px;
+      flex-direction: column;
+      gap: 3px;
     }
 
     .proctor-tab-btn {
-      background: #fff;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      background: transparent;
       color: #334155;
-      border: 1.5px solid #cbd5e1;
-      padding: 8px 13px;
+      border: 1px solid transparent;
+      padding: 9px 10px;
       border-radius: 10px;
       font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
+      position: relative;
       transition: all 0.16s ease;
     }
 
+    .proctor-tab-btn .nav-ico {
+      width: 22px;
+      text-align: center;
+      font-size: 1.05rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .proctor-tab-btn .nav-lbl {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .proctor-tab-btn:hover {
-      border-color: var(--primary);
+      background: #f8fafc;
+      border-color: #cbd5e1;
       color: var(--primary);
     }
 
@@ -1501,6 +1647,138 @@
       border-color: var(--primary);
       color: #fff;
       box-shadow: 0 3px 10px rgba(15, 76, 129, 0.22);
+    }
+
+    /* MODE SIDEBAR TERLIPAT (±64PX + TOOLTIP SAAT HOVER) */
+    @media (min-width: 861px) {
+      .proctor-workspace.sidebar-collapsed .proctor-sidebar {
+        width: 64px;
+        padding: 12px 8px;
+      }
+
+      .proctor-workspace.sidebar-collapsed .proctor-sidebar-head {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+
+      .proctor-workspace.sidebar-collapsed .proctor-sidebar-heading,
+      .proctor-workspace.sidebar-collapsed .proctor-nav-group-label,
+      .proctor-workspace.sidebar-collapsed .proctor-tab-btn .nav-lbl {
+        display: none;
+      }
+
+      .proctor-workspace.sidebar-collapsed .proctor-tab-btn {
+        justify-content: center;
+        padding: 10px 0;
+      }
+
+      .proctor-workspace.sidebar-collapsed .proctor-tab-btn:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%);
+        background: #0f172a;
+        color: #ffffff;
+        padding: 6px 11px;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+        z-index: 999;
+        pointer-events: none;
+      }
+    }
+
+    /* AREA KONTEN UTAMA DI SEBELAH KANAN SIDEBAR */
+    .proctor-main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* BILAH FILTER MATA PELAJARAN KONTEKSTUAL (KHUSUS MENU ASESMEN) */
+    .proctor-context-filter-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: linear-gradient(135deg, #eff6ff, #f8fafc);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .proctor-context-filter-bar.visible {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .proctor-filter-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .proctor-filter-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .proctor-filter-sub {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* RESPONSIF LAYAR HP & TABLET KECIL */
+    @media (max-width: 860px) {
+      .proctor-topbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .proctor-topbar-right .proctor-identity-stack {
+        align-items: flex-start;
+        text-align: left;
+      }
+
+      .proctor-workspace {
+        flex-direction: column;
+      }
+
+      .proctor-sidebar {
+        width: 100%;
+        position: static;
+        padding: 10px 12px;
+      }
+
+      .proctor-sidebar-head {
+        margin-bottom: 0;
+        padding-bottom: 6px;
+        border-bottom: none;
+      }
+
+      .proctor-tabs {
+        display: none;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .proctor-workspace.mobile-nav-open .proctor-tabs {
+        display: flex;
+      }
+
+      .proctor-main-col {
+        width: 100%;
+      }
     }
 
     .kpi-grid {
@@ -2908,41 +3186,105 @@
 
     <!-- 6. LAYAR DASHBOARD PROKTOR (PRA & PASCA ASESMEN) -->
     <section class="screen" id="screenProctor">
+      <!-- HEADER ATAS PROKTOR (BERSIH & FOKUS) -->
       <div class="proctor-topbar">
-        <div style="flex:1 1 240px; min-width:0;">
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:2px;">
-            <div style="font-size:0.74rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.4px;">Ruang Kerja Proktor &amp; Guru</div>
-            <span class="badge badge-online" id="proctorLiveSyncBadge" title="Statistik pengerjaan diperbarui otomatis setiap 15 detik">● Live 15d</span>
-          </div>
+        <div class="proctor-topbar-left">
+          <h2 class="proctor-page-title">Ruang Kerja Proktor &amp; Guru</h2>
+          <span class="badge badge-online" id="proctorLiveSyncBadge" title="Statistik pengerjaan diperbarui otomatis setiap 15 detik">● Live 15d</span>
+        </div>
+
+        <div class="proctor-topbar-right">
           <div class="proctor-identity-stack" id="proctorIdentityLabel">
             <div class="proctor-name-line" id="proctorNameText">Proktor Utama</div>
             <div class="proctor-role-line" id="proctorRoleText">Proktor</div>
           </div>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px;">
-          <select id="proctorMapelFilter" class="form-control" style="width:auto; min-width:185px; padding:7px 11px; font-weight:700;" onchange="onProctorMapelChange()"></select>
           <button type="button" class="btn btn-outline btn-sm" onclick="muatDataProktor(true)">↻ Segarkan Data</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="logoutProktor()">Keluar Proktor</button>
         </div>
       </div>
 
-      <!-- MENU TAB PROKTOR -->
-      <div class="proctor-tabs" id="proctorTabsBar">
-        <button type="button" class="proctor-tab-btn active" data-tab="monitor" onclick="switchProctorTab('monitor')">📊 Kontrol &amp; Pantau Ujian</button>
-        <button type="button" class="proctor-tab-btn" data-tab="jadwal" onclick="switchProctorTab('jadwal')">🗓️ Jadwal &amp; Daftar Mapel</button>
-        <button type="button" class="proctor-tab-btn" data-tab="soal" onclick="switchProctorTab('soal')">📝 Manajemen Butir Soal</button>
-        <button type="button" class="proctor-tab-btn" data-tab="ljm" onclick="switchProctorTab('ljm')">📄 Lembar Jawab Murid</button>
-        <button type="button" class="proctor-tab-btn" data-tab="koreksi" onclick="switchProctorTab('koreksi')">✅ Hasil Koreksi Jawaban</button>
-        <button type="button" class="proctor-tab-btn" data-tab="analisis" onclick="switchProctorTab('analisis')">📈 Analisis Nilai &amp; Butir</button>
-        <button type="button" class="proctor-tab-btn" data-tab="tindaklanjut" onclick="switchProctorTab('tindaklanjut')">🎯 Tindak Lanjut</button>
-        <button type="button" class="proctor-tab-btn" data-tab="peserta" onclick="switchProctorTab('peserta')">👥 Peserta &amp; Kartu</button>
-        <button type="button" class="proctor-tab-btn" data-tab="pengaturan" onclick="switchProctorTab('pengaturan')">⚙️ Pengaturan Aplikasi</button>
-      </div>
+      <!-- TATA LETAK 2 KOLOM: SIDEBAR KIRI COLLAPSIBLE + AREA KONTEN UTAMA -->
+      <div class="proctor-workspace" id="proctorWorkspace">
+        <!-- SIDEBAR KIRI VERTIKAL (2 KELOMPOK MENU) -->
+        <aside class="proctor-sidebar" id="proctorSidebar" aria-label="Menu Ruang Kerja Proktor">
+          <div class="proctor-sidebar-head">
+            <span class="proctor-sidebar-heading">Menu Navigasi</span>
+            <button type="button" class="btn-collapse-sidebar" id="btnToggleProctorSidebar" onclick="toggleProctorSidebar()" title="Lipat / Bentangkan Sidebar" aria-label="Lipat atau bentangkan sidebar">◀</button>
+          </div>
 
-      <!-- KONTEN DINAMIS TAB PROKTOR -->
-      <div id="proctorContentContainer">
-        <div class="card" style="text-align:center; padding:36px;">Memuat data dashboard proktor...</div>
+          <nav class="proctor-tabs" id="proctorTabsBar">
+            <!-- KATEGORI 1: MENU UMUM -->
+            <div class="proctor-nav-group-label">Menu Umum</div>
+            <button type="button" class="proctor-tab-btn" data-tab="jadwal" data-tooltip="Jadwal &amp; Daftar Mapel" title="Jadwal &amp; Daftar Mapel" onclick="switchProctorTab('jadwal')">
+              <span class="nav-ico">🗓</span>
+              <span class="nav-lbl">Jadwal &amp; Daftar Mapel</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="peserta" data-tooltip="Peserta &amp; Kartu" title="Peserta &amp; Kartu" onclick="switchProctorTab('peserta')">
+              <span class="nav-ico">👥</span>
+              <span class="nav-lbl">Peserta &amp; Kartu</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="rekapnilai" data-tooltip="Rekapitulasi Nilai" title="Rekapitulasi Nilai" onclick="switchProctorTab('rekapnilai')">
+              <span class="nav-ico">📋</span>
+              <span class="nav-lbl">Rekapitulasi Nilai</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="tarafserap" data-tooltip="Taraf Serap" title="Taraf Serap" onclick="switchProctorTab('tarafserap')">
+              <span class="nav-ico">📊</span>
+              <span class="nav-lbl">Taraf Serap</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="pengaturan" data-tooltip="Pengaturan Aplikasi" title="Pengaturan Aplikasi" onclick="switchProctorTab('pengaturan')">
+              <span class="nav-ico">⚙</span>
+              <span class="nav-lbl">Pengaturan Aplikasi</span>
+            </button>
+
+            <div class="proctor-nav-divider"></div>
+
+            <!-- KATEGORI 2: MENU ASESMEN -->
+            <div class="proctor-nav-group-label">Menu Asesmen</div>
+            <button type="button" class="proctor-tab-btn active" data-tab="monitor" data-tooltip="Kontrol &amp; Pantau Ujian" title="Kontrol &amp; Pantau Ujian" onclick="switchProctorTab('monitor')">
+              <span class="nav-ico">📊</span>
+              <span class="nav-lbl">Kontrol &amp; Pantau Ujian</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="soal" data-tooltip="Manajemen Butir Soal" title="Manajemen Butir Soal" onclick="switchProctorTab('soal')">
+              <span class="nav-ico">📝</span>
+              <span class="nav-lbl">Manajemen Butir Soal</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="ljm" data-tooltip="Lembar Jawab Murid" title="Lembar Jawab Murid" onclick="switchProctorTab('ljm')">
+              <span class="nav-ico">📄</span>
+              <span class="nav-lbl">Lembar Jawab Murid</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="koreksi" data-tooltip="Hasil Koreksi Jawaban" title="Hasil Koreksi Jawaban" onclick="switchProctorTab('koreksi')">
+              <span class="nav-ico">✅</span>
+              <span class="nav-lbl">Hasil Koreksi Jawaban</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="analisis" data-tooltip="Analisis Nilai &amp; Butir" title="Analisis Nilai &amp; Butir" onclick="switchProctorTab('analisis')">
+              <span class="nav-ico">📈</span>
+              <span class="nav-lbl">Analisis Nilai &amp; Butir</span>
+            </button>
+            <button type="button" class="proctor-tab-btn" data-tab="tindaklanjut" data-tooltip="Tindak Lanjut" title="Tindak Lanjut" onclick="switchProctorTab('tindaklanjut')">
+              <span class="nav-ico">🎯</span>
+              <span class="nav-lbl">Tindak Lanjut</span>
+            </button>
+          </nav>
+        </aside>
+
+        <!-- AREA KONTEN UTAMA (FLEKSIBEL MELEBAR DI KANAN) -->
+        <div class="proctor-main-col">
+          <!-- BILAH FILTER MATA PELAJARAN KONTEKSTUAL (OTOMATIS TAMPIL PADA MENU ASESMEN) -->
+          <div class="proctor-context-filter-bar visible" id="proctorContextFilterBar">
+            <div class="proctor-filter-info">
+              <span class="proctor-filter-title">📚 Filter Mata Pelajaran Aktif (Berlaku untuk seluruh Menu Asesmen)</span>
+              <span class="proctor-filter-sub">Pilih mata pelajaran untuk memantau ujian, kelola soal, LJM, koreksi, analisis, dan tindak lanjut.</span>
+            </div>
+            <div>
+              <select id="proctorMapelFilter" class="form-control" style="width:auto; min-width:220px; padding:7px 12px; font-weight:700; border-color:#93c5fd;" onchange="onProctorMapelChange()"></select>
+            </div>
+          </div>
+
+          <!-- KONTEN DINAMIS TAB PROKTOR -->
+          <div id="proctorContentContainer">
+            <div class="card" style="text-align:center; padding:36px;">Memuat data dashboard proktor...</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -3602,6 +3944,11 @@
       document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
       const target = document.getElementById(screenId);
       if (target) target.classList.add('active');
+
+      const mainWrap = document.querySelector('.main-wrap');
+      if (mainWrap) {
+        mainWrap.classList.toggle('proctor-mode-active', screenId === 'screenProctor');
+      }
 
       const isParticipantActive = ['CONFIRM', 'IN_PROGRESS', 'PENDING_SUBMIT'].includes(appState.phase);
       const isStudentExam = appState.phase === 'IN_PROGRESS';
@@ -5734,10 +6081,60 @@
       }
     }
 
+    const PROCTOR_SIDEBAR_COLLAPSE_KEY = 'cbt_proctor_sidebar_collapsed_v1';
+    const PROCTOR_ASESMEN_TABS = ['monitor', 'soal', 'ljm', 'koreksi', 'analisis', 'tindaklanjut'];
+
+    function initProctorSidebarState() {
+      const ws = document.getElementById('proctorWorkspace');
+      const btn = document.getElementById('btnToggleProctorSidebar');
+      if (!ws) return;
+
+      let isCollapsed = false;
+      try {
+        isCollapsed = localStorage.getItem(PROCTOR_SIDEBAR_COLLAPSE_KEY) === '1';
+      } catch (e) {}
+
+      ws.classList.toggle('sidebar-collapsed', isCollapsed);
+      if (btn) {
+        if (window.innerWidth <= 860) {
+          btn.textContent = ws.classList.contains('mobile-nav-open') ? '▲' : '☰';
+        } else {
+          btn.textContent = isCollapsed ? '▶' : '◀';
+        }
+      }
+    }
+
+    function toggleProctorSidebar() {
+      const ws = document.getElementById('proctorWorkspace');
+      const btn = document.getElementById('btnToggleProctorSidebar');
+      if (!ws) return;
+
+      if (window.innerWidth <= 860) {
+        const isOpen = ws.classList.toggle('mobile-nav-open');
+        if (btn) btn.textContent = isOpen ? '▲' : '☰';
+        return;
+      }
+
+      const collapsed = ws.classList.toggle('sidebar-collapsed');
+      if (btn) btn.textContent = collapsed ? '▶' : '◀';
+      try {
+        localStorage.setItem(PROCTOR_SIDEBAR_COLLAPSE_KEY, collapsed ? '1' : '0');
+      } catch (e) {}
+    }
+
+    function syncProctorContextFilterVisibility(tabName) {
+      const filterBar = document.getElementById('proctorContextFilterBar');
+      if (!filterBar) return;
+      const isMenuAsesmen = PROCTOR_ASESMEN_TABS.includes(tabName);
+      filterBar.classList.toggle('visible', isMenuAsesmen);
+    }
+
     function masukKeDashboardProktor() {
       appState.phase = 'PROCTOR';
       setScreen('screenProctor');
       document.getElementById('hudExamTitle').textContent = 'Panel Proktor & Guru';
+      initProctorSidebarState();
+      syncProctorContextFilterVisibility(proctorState.activeTab);
       renderProctorIdentityStack();
       muatDataProktor(false, false);
       mulaiAutoRefreshProktor();
@@ -5800,7 +6197,7 @@
             res.mapelList.forEach(m => {
               const opt = document.createElement('option');
               opt.value = m;
-              opt.textContent = 'Filter Tampilan: ' + m;
+              opt.textContent = m;
               selMapel.appendChild(opt);
             });
             const aktifCfgFirst = String((res.config && res.config.Mapel_Aktif) || '').split(',')[0].trim();
@@ -5814,6 +6211,7 @@
             selMapel.value = proctorState.selectedMapel;
           }
 
+          syncProctorContextFilterVisibility(proctorState.activeTab);
           renderProctorActiveTab();
           mulaiCountdownTokenProktor();
 
@@ -5848,7 +6246,40 @@
       document.querySelectorAll('.proctor-tab-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
       });
+
+      const ws = document.getElementById('proctorWorkspace');
+      const btn = document.getElementById('btnToggleProctorSidebar');
+      if (ws && window.innerWidth <= 860) {
+        ws.classList.remove('mobile-nav-open');
+        if (btn) btn.textContent = '☰';
+      }
+
+      syncProctorContextFilterVisibility(tabName);
       renderProctorActiveTab();
+    }
+
+    function renderTabRekapNilaiPlaceholder() {
+      document.getElementById('proctorContentContainer').innerHTML = `
+        <div class="card" style="text-align:center; padding:44px 24px; border:1.5px dashed #93c5fd; background:#f8fafc;">
+          <div style="font-size:2.4rem; margin-bottom:10px;">📋</div>
+          <h3 style="margin:0 0 6px; color:var(--primary-dark); font-size:1.08rem;">Modul Rekapitulasi Nilai Lintas Mapel — Siap Dikembangkan</h3>
+          <p style="margin:0 auto; max-width:520px; font-size:0.86rem; color:var(--muted);">
+            Kerangka menu lintas mata pelajaran telah aktif. Area ini siap diisi tabel rekapitulasi nilai gabungan seluruh mata pelajaran per peserta.
+          </p>
+        </div>
+      `;
+    }
+
+    function renderTabTarafSerapPlaceholder() {
+      document.getElementById('proctorContentContainer').innerHTML = `
+        <div class="card" style="text-align:center; padding:44px 24px; border:1.5px dashed #93c5fd; background:#f8fafc;">
+          <div style="font-size:2.4rem; margin-bottom:10px;">📊</div>
+          <h3 style="margin:0 0 6px; color:var(--primary-dark); font-size:1.08rem;">Modul Analisis Taraf Serap — Siap Dikembangkan</h3>
+          <p style="margin:0 auto; max-width:520px; font-size:0.86rem; color:var(--muted);">
+            Kerangka menu taraf serap kurikulum telah aktif. Area ini siap menampilkan persentase ketuntasan klasikal dan perbandingan daya serap antar mata pelajaran.
+          </p>
+        </div>
+      `;
     }
 
     function renderProctorActiveTab() {
@@ -5862,8 +6293,12 @@
       else if (tab === 'analisis') renderTabAnalisis();
       else if (tab === 'tindaklanjut') renderTabTindakLanjut();
       else if (tab === 'peserta') renderTabPeserta();
+      else if (tab === 'rekapnilai') renderTabRekapNilaiPlaceholder();
+      else if (tab === 'tarafserap') renderTabTarafSerapPlaceholder();
       else if (tab === 'pengaturan') renderTabPengaturan();
     }
+
+    const renderProctorDashboard = renderProctorActiveTab;
 
     // ---------------------------------------------------------
     // FLOATING CALLOUT GRID NOMOR SOAL (ANTI-CLIPPING & AUTO-REFRESH SAFE)
