@@ -2354,17 +2354,17 @@
       font-size: 1.08rem;
     }
 
-    /* Grid Virtual Keyboard Aksara Jawa (5 Kolom Hanacaraka) */
+    /* Grid Virtual Keyboard Aksara Jawa (5 Kolom Hanacaraka: Nglegena & Pasangan) */
     .cbt-javanese-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
+      gap: 5px;
     }
 
     .cbt-javanese-sandhangan-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-      gap: 4px;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 5px;
     }
 
     .cbt-key-jv {
@@ -2372,34 +2372,30 @@
       background: #ffffff;
       color: #0f172a;
       border: 1px solid #cbd5e1;
-      border-radius: 7px;
-      padding: 4px 3px;
+      border-radius: 8px;
+      padding: 6px 4px;
+      min-height: 44px;
       cursor: pointer;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      line-height: 1.25;
-      transition: background 0.12s, border-color 0.12s;
+      line-height: 1.55;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
     }
 
     .cbt-key-jv:hover,
     .cbt-key-jv:active {
       background: var(--primary-light);
       border-color: var(--primary);
+      color: var(--primary-dark);
     }
 
     .cbt-key-jv .jv-glyph {
-      font-size: 1.15rem;
+      font-size: 1.35rem;
       font-weight: 600;
-    }
-
-    .cbt-key-jv .jv-latin {
-      font-family: 'Segoe UI', sans-serif;
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: #64748b;
-      margin-top: 1px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     /* Penyesuaian Kotak Editor Saat Mode Arab (RTL) & Aksara Jawa */
@@ -2416,14 +2412,14 @@
 
     .cbt-math-editor.script-javanese {
       font-family: 'Noto Sans Javanese', 'Segoe UI', sans-serif;
-      font-size: calc(17.5px * var(--font-scale));
-      line-height: 2.1;
+      font-size: calc(18px * var(--font-scale));
+      line-height: 2.2;
     }
 
     .cbt-script-text {
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, 'Noto Sans Javanese', 'Noto Naskh Arabic', sans-serif;
       unicode-bidi: plaintext;
-      line-height: 1.85;
+      line-height: 2.05;
     }
 
     /* =========================================================
@@ -4146,7 +4142,7 @@
           editorExtraClass = 'script-javanese';
           toolbarHtml = bangunToolbarJawaHtml(editorId);
           placeholderText = isIsian ? 'ꦠꦸꦭꦶꦱ꧀ꦮꦁꦱꦸꦭꦤ꧀... / Ketik jawaban Aksara Jawa atau Latin...' : 'ꦠꦸꦭꦶꦱ꧀ꦮꦁꦱꦸꦭꦤ꧀ꦗꦁꦏꦼꦥ꧀... / Tuliskan jawaban uraian Aksara Jawa atau Latin...';
-          helperTipText = '💡 Tips: Pilih tab <strong>Aksara Nglegena</strong> atau <strong>Sandhangan &amp; Tanda Baca</strong> untuk menyisipkan Aksara Jawa tepat di posisi kursor.';
+          helperTipText = '💡 Tips: Pilih tab <strong>Aksara Nglegena</strong>, <strong>Aksara Pasangan</strong>, atau <strong>Sandhangan &amp; Tanda Baca</strong> untuk menyisipkan Aksara Jawa tepat di posisi kursor.';
         }
 
         html += `
@@ -4761,16 +4757,16 @@
     }
 
     function switchTabJawaEditor(editorId, tabName) {
-      const panelNglegena = document.getElementById(editorId + '_jv_nglegena');
-      const panelSandhangan = document.getElementById(editorId + '_jv_sandhangan');
-      const btnNglegena = document.getElementById(editorId + '_tab_nglegena');
-      const btnSandhangan = document.getElementById(editorId + '_tab_sandhangan');
+      const tabs = ['nglegena', 'pasangan', 'sandhangan'];
+      const activeTab = tabs.includes(tabName) ? tabName : 'nglegena';
 
-      const showSandhangan = tabName === 'sandhangan';
-      if (panelNglegena) panelNglegena.style.display = showSandhangan ? 'none' : 'grid';
-      if (panelSandhangan) panelSandhangan.style.display = showSandhangan ? 'grid' : 'none';
-      if (btnNglegena) btnNglegena.classList.toggle('active', !showSandhangan);
-      if (btnSandhangan) btnSandhangan.classList.toggle('active', showSandhangan);
+      tabs.forEach(name => {
+        const panelEl = document.getElementById(editorId + '_jv_' + name);
+        const btnEl = document.getElementById(editorId + '_tab_' + name);
+        const isCurrent = name === activeTab;
+        if (panelEl) panelEl.style.display = isCurrent ? 'grid' : 'none';
+        if (btnEl) btnEl.classList.toggle('active', isCurrent);
+      });
     }
 
     function bangunToolbarArabHtml(editorId, initRtl) {
@@ -4823,38 +4819,51 @@
     }
 
     function bangunToolbarJawaHtml(editorId) {
+      // 20 Aksara Nglegena (Urutan Hanacaraka 5x4)
       const nglegenaList = [
-        { glyph: 'ꦲ', latin: 'ha' },  { glyph: 'ꦤ', latin: 'na' },  { glyph: 'ꦕ', latin: 'ca' },  { glyph: 'ꦫ', latin: 'ra' },  { glyph: 'ꦏ', latin: 'ka' },
-        { glyph: 'ꦢ', latin: 'da' },  { glyph: 'ꦠ', latin: 'ta' },  { glyph: 'ꦱ', latin: 'sa' },  { glyph: 'ꦮ', latin: 'wa' },  { glyph: 'ꦭ', latin: 'la' },
-        { glyph: 'ꦥ', latin: 'pa' },  { glyph: 'ꦝ', latin: 'dha' }, { glyph: 'ꦗ', latin: 'ja' },  { glyph: 'ꦪ', latin: 'ya' },  { glyph: 'ꦚ', latin: 'nya' },
-        { glyph: 'ꦩ', latin: 'ma' },  { glyph: 'ꦒ', latin: 'ga' },  { glyph: 'ꦧ', latin: 'ba' },  { glyph: 'ꦛ', latin: 'tha' }, { glyph: 'ꦔ', latin: 'nga' }
+        '\uA9B2', '\uA9A4', '\uA995', '\uA9AB', '\uA98F', // ꦲ ꦤ ꦕ ꦫ ꦏ
+        '\uA9A2', '\uA9A0', '\uA9B1', '\uA9AE', '\uA9AD', // ꦢ ꦠ ꦱ ꦮ ꦭ
+        '\uA9A5', '\uA99D', '\uA997', '\uA9AA', '\uA99A', // ꦥ ꦝ ꦗ ꦪ ꦚ
+        '\uA9A9', '\uA992', '\uA9A7', '\uA99B', '\uA994'  // ꦩ ꦒ ꦧ ꦛ ꦔ
       ];
 
+      // 20 Aksara Pasangan: menyisipkan Pangkon (\uA9C0) + Aksara Dasar
+      // Pratinjau memakai penyangga lingkaran bertitik (\u25CC) dalam satu run teks utuh agar mesin OpenType Noto Sans Javanese merender bentuk pasangan asli
+      const pasanganList = nglegenaList.map(konsonan => ({
+        insert: '\uA9C0' + konsonan,
+        preview: '\u25CC\uA9C0' + konsonan
+      }));
+
+      // Sandhangan & Tanda Baca Aksara Jawa (tanpa label Latin)
       const sandhanganList = [
-        { insert: '\uA9B6', preview: '◌ꦶ', name: 'Wulu (i)' },
-        { insert: '\uA9B8', preview: '◌ꦸ', name: 'Suku (u)' },
-        { insert: '\uA9BA', preview: 'ꦺ◌', name: 'Taling (é)' },
-        { insert: '\uA9BC', preview: '◌ꦼ', name: 'Pepet (ê)' },
-        { insert: '\uA9BA\uA9B4', preview: 'ꦺ◌ꦴ', name: 'Taling Tarung' },
-        { insert: '\uA982', preview: '◌ꦂ', name: 'Layar (-r)' },
-        { insert: '\uA983', preview: '◌ꦃ', name: 'Wignyan (-h)' },
-        { insert: '\uA981', preview: '◌ꦁ', name: 'Cecak (-ng)' },
-        { insert: '\uA9C0', preview: '◌꧀', name: 'Pangkon' },
-        { insert: '\uA9CB', preview: '꧋', name: 'Adeg-adeg' },
-        { insert: '\uA9C9', preview: '꧉', name: 'Pada Lungsi' }
+        { insert: '\uA9B6', preview: '\u25CC\uA9B6' },         // Wulu (◌ꦶ)
+        { insert: '\uA9B8', preview: '\u25CC\uA9B8' },         // Suku (◌ꦸ)
+        { insert: '\uA9BA', preview: '\uA9BA\u25CC' },         // Taling (ꦺ◌)
+        { insert: '\uA9BC', preview: '\u25CC\uA9BC' },         // Pepet (◌ꦼ)
+        { insert: '\uA9BA\uA9B4', preview: '\uA9BA\u25CC\uA9B4' }, // Taling Tarung (ꦺ◌ꦴ)
+        { insert: '\uA982', preview: '\u25CC\uA982' },         // Layar (◌ꦂ)
+        { insert: '\uA983', preview: '\u25CC\uA983' },         // Wignyan (◌ꦃ)
+        { insert: '\uA981', preview: '\u25CC\uA981' },         // Cecak (◌ꦁ)
+        { insert: '\uA9C0', preview: '\u25CC\uA9C0' },         // Pangkon (◌꧀)
+        { insert: '\uA9CB', preview: '\uA9CB' },               // Adeg-adeg (꧋)
+        { insert: '\uA9C9', preview: '\uA9C9' }                // Pada Lungsi (꧉)
       ];
 
-      const nglegenaBtns = nglegenaList.map(item =>
-        `<button type="button" class="cbt-key-jv" title="Aksara ${item.latin}" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${item.glyph}', false)">
-          <span class="jv-glyph">${item.glyph}</span>
-          <span class="jv-latin">${item.latin}</span>
+      const nglegenaBtns = nglegenaList.map(glyph =>
+        `<button type="button" class="cbt-key-jv" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${glyph}', false)">
+          <span class="jv-glyph">${glyph}</span>
+        </button>`
+      ).join('');
+
+      const pasanganBtns = pasanganList.map(item =>
+        `<button type="button" class="cbt-key-jv" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${item.insert}', false)">
+          <span class="jv-glyph">${item.preview}</span>
         </button>`
       ).join('');
 
       const sandhanganBtns = sandhanganList.map(item =>
-        `<button type="button" class="cbt-key-jv" title="${item.name}" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${item.insert}', false)">
+        `<button type="button" class="cbt-key-jv" onmousedown="event.preventDefault()" onclick="sisipkanKarakterScriptEditor('${editorId}', '${item.insert}', false)">
           <span class="jv-glyph">${item.preview}</span>
-          <span class="jv-latin">${item.name}</span>
         </button>`
       ).join('');
 
@@ -4863,6 +4872,7 @@
           <div class="cbt-script-bar-head">
             <div class="cbt-script-bar-left">
               <button type="button" id="${editorId}_tab_nglegena" class="cbt-script-tab-btn active" onmousedown="event.preventDefault()" onclick="switchTabJawaEditor('${editorId}', 'nglegena')">Aksara Nglegena</button>
+              <button type="button" id="${editorId}_tab_pasangan" class="cbt-script-tab-btn" onmousedown="event.preventDefault()" onclick="switchTabJawaEditor('${editorId}', 'pasangan')">Aksara Pasangan</button>
               <button type="button" id="${editorId}_tab_sandhangan" class="cbt-script-tab-btn" onmousedown="event.preventDefault()" onclick="switchTabJawaEditor('${editorId}', 'sandhangan')">Sandhangan &amp; Tanda Baca</button>
             </div>
             <div class="cbt-script-bar-right">
@@ -4873,6 +4883,7 @@
           </div>
           <div id="${editorId}_kbBody" class="cbt-script-keyboard-body">
             <div id="${editorId}_jv_nglegena" class="cbt-javanese-grid">${nglegenaBtns}</div>
+            <div id="${editorId}_jv_pasangan" class="cbt-javanese-grid" style="display:none;">${pasanganBtns}</div>
             <div id="${editorId}_jv_sandhangan" class="cbt-javanese-sandhangan-grid" style="display:none;">${sandhanganBtns}</div>
           </div>
         </div>`;
