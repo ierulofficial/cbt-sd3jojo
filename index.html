@@ -2438,6 +2438,7 @@
       .main-wrap,
       .app-footer,
       .modal-backdrop,
+      .proctor-grid-callout,
       .no-print {
         display: none !important;
       }
@@ -2449,6 +2450,201 @@
       }
       table { page-break-inside: auto; }
       tr { page-break-inside: avoid; page-break-after: auto; }
+    }
+
+    /* =========================================================
+       PILL PROGRES SOAL & FLOATING CALLOUT GRID NOMOR (PROKTOR)
+       ========================================================= */
+    .progres-pill-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .prog-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.3;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .prog-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+    }
+
+    .prog-sudah {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .prog-ragu {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .prog-belum {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-intip-grid {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eff6ff;
+      color: var(--primary-dark);
+      border: 1px solid #93c5fd;
+      border-radius: 7px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-intip-grid:hover,
+    .btn-intip-grid.is-active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .proctor-grid-callout {
+      position: fixed;
+      z-index: 9500;
+      width: 310px;
+      max-width: calc(100vw - 24px);
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      border-radius: 14px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+      padding: 12px 14px;
+      display: none;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .proctor-grid-callout.open {
+      display: block;
+    }
+
+    .callout-num-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+      margin: 10px 0 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .callout-num-box {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+    }
+
+    .callout-num-box.num-sudah {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
+    .callout-num-box.num-ragu {
+      background: #f59e0b;
+      color: #ffffff;
+      border-color: #d97706;
+    }
+
+    .callout-num-box.num-belum {
+      background: #e2e8f0;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .callout-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 7px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .callout-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    /* Sakelar ABK pada Form Murid Proktor */
+    .abk-switch-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .abk-switch-input {
+      width: 42px;
+      height: 22px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: #cbd5e1;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+
+    .abk-switch-input::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    .abk-switch-input:checked {
+      background: #d97706;
+    }
+
+    .abk-switch-input:checked::after {
+      transform: translateX(20px);
     }
   </style>
 </head>
@@ -2636,9 +2832,7 @@
               <span class="soal-no-badge" id="soalNoLabel">Soal No. 1</span>
               <span class="soal-type-tag" id="soalTypeLabel">Pilihan Ganda</span>
             </div>
-            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.8rem;" onclick="bacakanSoalAktif()" title="Bacakan teks soal">
-              🔊 Bacakan
-            </button>
+            <div id="examTtsBtnSlot"></div>
           </div>
 
           <div id="soalBodyContainer"></div>
@@ -3005,11 +3199,13 @@
           <input type="text" id="fMuridNama" class="form-control" required />
         </div>
         <div class="form-group">
-          <label>Status Akomodasi</label>
-          <select id="fMuridAkomodasi" class="form-control">
-            <option value="Reguler">Reguler</option>
-            <option value="ABK">ABK (Mode Ramah Akomodasi)</option>
-          </select>
+          <label class="abk-switch-card" for="fMuridIsAbk">
+            <div>
+              <div style="font-size:0.86rem; font-weight:800; color:#92400e;">Siswa ABK (Izinkan Fitur Bacakan Soal)</div>
+              <div style="font-size:0.75rem; color:#78350f; font-weight:500;">Mengaktifkan tombol suara (Text-to-Speech) &amp; huruf besar saat ujian siswa.</div>
+            </div>
+            <input type="checkbox" id="fMuridIsAbk" class="abk-switch-input" />
+          </label>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" onclick="tutupModalFormMurid()">Batal</button>
@@ -3545,12 +3741,14 @@
           const totalSec = (Number(res.exam.waktuMenit) || 90) * 60;
           let initialSisa = totalSec;
           let initialAns = {};
+          let initialFlags = {};
           let initialTab = 0;
           let recovered = false;
 
           if (res.recoveredDraft) {
             recovered = true;
             initialAns = res.recoveredDraft.jawaban || {};
+            initialFlags = res.recoveredDraft.ragu || {};
             initialTab = Number(res.recoveredDraft.pindahTab || 0);
             const terpakaiSec = Number(res.recoveredDraft.durasiMenit || 0) * 60;
             initialSisa = Math.max(60, totalSec - terpakaiSec);
@@ -3568,12 +3766,16 @@
             }
           });
 
+          const statusAbkSiswa = Boolean(res.student && (res.student.isAbk === true || res.student.isABK === true));
+          res.student.isAbk = statusAbkSiswa;
+          res.student.isABK = statusAbkSiswa;
+
           appState = {
             phase: 'CONFIRM',
             student: res.student,
             exam: res.exam,
             answers: initialAns,
-            flags: {},
+            flags: initialFlags,
             jodohShuffled: jodohMap,
             currentIndex: 0,
             totalDetik: totalSec,
@@ -3582,7 +3784,7 @@
             hasRecoveredDraft: recovered
           };
 
-          if (res.student.isABK) {
+          if (statusAbkSiswa) {
             document.body.classList.add('abk-mode');
           } else {
             document.body.classList.remove('abk-mode');
@@ -3634,11 +3836,33 @@
       kirimDraftCloud();
     }
 
+    function isSiswaAbkAktif() {
+      return Boolean(appState.student && (appState.student.isAbk === true || appState.student.isABK === true));
+    }
+
+    function sinkronkanTombolBacakanSiswa() {
+      const slot = document.getElementById('examTtsBtnSlot');
+      if (!slot) return;
+      if (isSiswaAbkAktif()) {
+        slot.innerHTML = `
+          <button type="button" id="btnBacakanSoalSiswa" class="btn btn-outline" style="padding:5px 10px; font-size:0.8rem;" onclick="bacakanSoalAktif()" title="Bacakan teks soal (Khusus Siswa ABK)">
+            🔊 Bacakan Soal
+          </button>`;
+      } else {
+        slot.innerHTML = '';
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+    }
+
     function masukKeLayarUjian() {
       setScreen('screenExam');
+      const isAbk = isSiswaAbkAktif();
       document.getElementById('examStudentName').textContent = appState.student.nama;
       document.getElementById('examMapelLabel').textContent = appState.exam.mapel;
-      document.getElementById('badgeAbkExam').style.display = appState.student.isABK ? 'inline-flex' : 'none';
+      document.getElementById('badgeAbkExam').style.display = isAbk ? 'inline-flex' : 'none';
+      sinkronkanTombolBacakanSiswa();
 
       if (needsFullscreenResumeOverlay && !isDocumentFullscreen()) {
         tampilkanOverlayPemulihanFullscreen();
@@ -3729,7 +3953,8 @@
         namaMurid: appState.student.nama,
         durasiMenit: durasiTerpakai,
         pindahTab: appState.pindahTab || 0,
-        jawaban: appState.answers
+        jawaban: appState.answers,
+        ragu: appState.flags || {}
       };
 
       google.script.run
@@ -4972,6 +5197,7 @@
       appState.flags[s.no] = document.getElementById('chkRagu').checked;
       simpanLokal();
       renderNavigasi();
+      jadwalkanDraftCloud();
     }
 
     function pindahSoal(delta) {
@@ -4989,14 +5215,27 @@
     }
 
     function bacakanSoalAktif() {
+      // Nonaktifkan pembacaan suara selama sesi ujian siswa berlangsung jika bukan siswa ABK
+      if (appState.phase === 'IN_PROGRESS' && !isSiswaAbkAktif()) {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        return;
+      }
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
       const s = appState.exam.soalList[appState.currentIndex];
+      if (!s) return;
       const teks = 'Soal nomor ' + s.no + '. ' + (s.stimulus || '') + '. ' + (s.pertanyaan || '');
       const utter = new SpeechSynthesisUtterance(teks);
       utter.lang = 'id-ID';
       utter.rate = 0.95;
       window.speechSynthesis.speak(utter);
+    }
+
+    // Alias pengaman jika ada pemanggilan bacakanSoal()
+    function bacakanSoal() {
+      bacakanSoalAktif();
     }
 
     // =========================================================
@@ -5090,7 +5329,8 @@
         namaMurid: appState.student.nama,
         durasiMenit: durasiTerpakai,
         pindahTab: appState.pindahTab || 0,
-        jawaban: appState.answers
+        jawaban: appState.answers,
+        ragu: appState.flags || {}
       };
 
       google.script.run
@@ -5598,11 +5838,13 @@
     function onProctorMapelChange() {
       proctorState.selectedMapel = document.getElementById('proctorMapelFilter').value;
       proctorState.selectedLjmAbsen = '';
+      tutupProctorGridCallout(true);
       renderProctorActiveTab();
     }
 
     function switchProctorTab(tabName) {
       proctorState.activeTab = tabName;
+      tutupProctorGridCallout(true);
       document.querySelectorAll('.proctor-tab-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
       });
@@ -5624,6 +5866,186 @@
     }
 
     // ---------------------------------------------------------
+    // FLOATING CALLOUT GRID NOMOR SOAL (ANTI-CLIPPING & AUTO-REFRESH SAFE)
+    // ---------------------------------------------------------
+    let proctorCalloutHideTimer = null;
+
+    function pastikanElemenProctorGridCallout() {
+      let el = document.getElementById('proctorGridCalloutPopover');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'proctorGridCalloutPopover';
+        el.className = 'proctor-grid-callout';
+        el.addEventListener('mouseenter', () => {
+          clearTimeout(proctorCalloutHideTimer);
+        });
+        el.addEventListener('mouseleave', () => {
+          if (proctorState.gridCallout && !proctorState.gridCallout.pinned) {
+            jadwalkanTutupProctorGridCallout();
+          }
+        });
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+        });
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+
+    document.addEventListener('click', () => {
+      if (proctorState.gridCallout) {
+        tutupProctorGridCallout(true);
+      }
+    });
+
+    function getProgresSoalMuridUntukMonitor(noAbsen, mapel) {
+      const d = proctorState.data;
+      if (!d) return { totalSoal: 0, sudahCount: 0, raguCount: 0, belumCount: 0, detailNomor: [] };
+
+      const rec = (d.hasilList || []).find(h => h.mapel === mapel && String(h.noAbsen) === String(noAbsen));
+      if (rec && rec.progresSoal && Array.isArray(rec.progresSoal.detailNomor)) {
+        return rec.progresSoal;
+      }
+
+      const soalMapel = (d.soalList || []).filter(s => s.mapel === mapel).sort((a, b) => a.no - b.no);
+      const detailNomor = soalMapel.map(s => ({ no: s.no, status: 'belum' }));
+      return {
+        totalSoal: detailNomor.length,
+        sudahCount: 0,
+        raguCount: 0,
+        belumCount: detailNomor.length,
+        sudahList: [],
+        raguList: [],
+        belumList: detailNomor.map(x => x.no),
+        detailNomor: detailNomor
+      };
+    }
+
+    function isiDanPosisikanProctorGridCallout(noAbsen, mapel, anchorEl) {
+      const d = proctorState.data;
+      if (!d) return;
+      const murid = (d.muridList || []).find(m => String(m.noAbsen) === String(noAbsen));
+      if (!murid) return;
+
+      const prog = getProgresSoalMuridUntukMonitor(noAbsen, mapel);
+      const pop = pastikanElemenProctorGridCallout();
+      const isPinned = Boolean(proctorState.gridCallout && proctorState.gridCallout.pinned);
+
+      const gridBoxesHtml = prog.detailNomor.length > 0
+        ? prog.detailNomor.map(item => {
+            const cls = item.status === 'sudah'
+              ? 'num-sudah'
+              : (item.status === 'ragu' ? 'num-ragu' : 'num-belum');
+            const titleText = item.status === 'sudah'
+              ? 'Sudah Dijawab'
+              : (item.status === 'ragu' ? 'Ragu-Ragu' : 'Belum Dikerjakan');
+            return `<div class="callout-num-box ${cls}" title="Soal No. ${item.no}: ${titleText}">${item.no}</div>`;
+          }).join('')
+        : '<div style="grid-column:1/-1; text-align:center; font-size:0.78rem; color:var(--muted); padding:8px 0;">Belum ada butir soal aktif pada mapel ini.</div>';
+
+      pop.innerHTML = `
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:0.84rem; font-weight:800; color:var(--primary-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(murid.noAbsen)}. ${escapeHtml(murid.nama)}
+            </div>
+            <div style="font-size:0.72rem; color:var(--muted); font-weight:600;">
+              ${escapeHtml(mapel)} • Total ${prog.totalSoal} Soal ${isPinned ? '• 📌 Tersemat' : ''}
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px; font-size:0.74rem; line-height:1.2;" onclick="tutupProctorGridCallout(true)" title="Tutup">✕</button>
+        </div>
+
+        <div class="callout-num-grid">${gridBoxesHtml}</div>
+
+        <div class="callout-legend">
+          <span><i class="callout-dot" style="background:#16a34a;"></i>Sudah (${prog.sudahCount})</span>
+          <span><i class="callout-dot" style="background:#f59e0b;"></i>Ragu (${prog.raguCount})</span>
+          <span><i class="callout-dot" style="background:#cbd5e1;"></i>Belum (${prog.belumCount})</span>
+        </div>
+      `;
+
+      pop.classList.add('open');
+
+      // Hitung koordinat cerdas agar tidak terpotong tepi layar
+      const targetBtn = anchorEl || document.querySelector(`[data-grid-trigger="${CSS.escape(String(noAbsen))}"]`);
+      if (targetBtn) {
+        const rect = targetBtn.getBoundingClientRect();
+        const popRect = pop.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        let left = rect.left;
+        if (left + popRect.width > vw - 12) {
+          left = Math.max(12, rect.right - popRect.width);
+        }
+        if (left < 12) left = 12;
+
+        let top = rect.bottom + 6;
+        if (top + popRect.height > vh - 12) {
+          top = Math.max(12, rect.top - popRect.height - 6);
+        }
+
+        pop.style.left = Math.round(left) + 'px';
+        pop.style.top = Math.round(top) + 'px';
+      }
+
+      document.querySelectorAll('.btn-intip-grid').forEach(b => {
+        b.classList.toggle('is-active', b.getAttribute('data-grid-trigger') === String(noAbsen));
+      });
+    }
+
+    function hoverProctorGridCallout(event, noAbsen, mapel) {
+      clearTimeout(proctorCalloutHideTimer);
+      if (proctorState.gridCallout && proctorState.gridCallout.pinned && proctorState.gridCallout.noAbsen !== String(noAbsen)) {
+        return; // Jangan ganggu callout lain yang sedang dikunci klik oleh proktor
+      }
+      proctorState.gridCallout = {
+        noAbsen: String(noAbsen),
+        mapel: String(mapel),
+        pinned: Boolean(proctorState.gridCallout && proctorState.gridCallout.pinned && proctorState.gridCallout.noAbsen === String(noAbsen))
+      };
+      isiDanPosisikanProctorGridCallout(noAbsen, mapel, event.currentTarget);
+    }
+
+    function jadwalkanTutupProctorGridCallout() {
+      clearTimeout(proctorCalloutHideTimer);
+      proctorCalloutHideTimer = setTimeout(() => {
+        if (proctorState.gridCallout && !proctorState.gridCallout.pinned) {
+          tutupProctorGridCallout(true);
+        }
+      }, 200);
+    }
+
+    function togglePinProctorGridCallout(event, noAbsen, mapel) {
+      event.stopPropagation();
+      clearTimeout(proctorCalloutHideTimer);
+      const isSamePinned = Boolean(
+        proctorState.gridCallout &&
+        proctorState.gridCallout.pinned &&
+        proctorState.gridCallout.noAbsen === String(noAbsen)
+      );
+      if (isSamePinned) {
+        tutupProctorGridCallout(true);
+        return;
+      }
+      proctorState.gridCallout = {
+        noAbsen: String(noAbsen),
+        mapel: String(mapel),
+        pinned: true
+      };
+      isiDanPosisikanProctorGridCallout(noAbsen, mapel, event.currentTarget);
+    }
+
+    function tutupProctorGridCallout(forceClose) {
+      if (!forceClose && proctorState.gridCallout && proctorState.gridCallout.pinned) return;
+      proctorState.gridCallout = null;
+      const pop = document.getElementById('proctorGridCalloutPopover');
+      if (pop) pop.classList.remove('open');
+      document.querySelectorAll('.btn-intip-grid').forEach(b => b.classList.remove('is-active'));
+    }
+
+    // ---------------------------------------------------------
     // TAB 1: KONTROL & PANTAU UJIAN BERLANGSUNG
     // ---------------------------------------------------------
     function renderTabMonitor() {
@@ -5640,6 +6062,24 @@
 
       const rowsHtml = d.muridList.map(m => {
         const rec = hasilByAbsen[m.noAbsen];
+        const prog = getProgresSoalMuridUntukMonitor(m.noAbsen, mapel);
+        const safeAbsen = escapeJsAttr(m.noAbsen);
+        const safeMapel = escapeJsAttr(mapel);
+
+        const progresBadgesHtml = `
+          <div class="progres-pill-group"
+            onmouseenter="hoverProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
+            onmouseleave="jadwalkanTutupProctorGridCallout()">
+            <span class="prog-pill prog-sudah" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Sudah: ${prog.sudahCount}</span>
+            <span class="prog-pill prog-ragu" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Ragu: ${prog.raguCount}</span>
+            <span class="prog-pill prog-belum" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Belum: ${prog.belumCount}</span>
+            <button type="button" class="btn-intip-grid" data-grid-trigger="${escapeHtml(m.noAbsen)}"
+              onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
+              title="Hover atau klik untuk melihat grid status nomor soal">
+              🔲 Intip Grid
+            </button>
+          </div>`;
+
         let statusBadge = '<span class="badge" style="background:#e2e8f0;color:#475569;">Belum Login</span>';
         let durasiStr = '-';
         let tabStr = '0';
@@ -5671,11 +6111,14 @@
           jmlBelum++;
         }
 
+        const isAbkMurid = m.isAbk === true || String(m.abk || '').toUpperCase() === 'YA' || String(m.akomodasi || '').toUpperCase().includes('ABK');
+
         return `
           <tr>
             <td><strong>${escapeHtml(m.noAbsen)}</strong></td>
-            <td>${escapeHtml(m.nama)} ${m.akomodasi.toUpperCase().includes('ABK') ? '<span class="badge badge-abk">ABK</span>' : ''}</td>
+            <td>${escapeHtml(m.nama)} ${isAbkMurid ? '<span class="badge badge-abk">ABK</span>' : ''}</td>
             <td>${statusBadge}</td>
+            <td>${progresBadgesHtml}</td>
             <td>${durasiStr}</td>
             <td>${tabStr}</td>
             <td>${nilaiStr}</td>
@@ -5743,18 +6186,24 @@
                   <th>Absen</th>
                   <th>Nama Peserta</th>
                   <th>Status</th>
+                  <th>Progres Nomor Soal</th>
                   <th>Durasi</th>
                   <th>Pindah Tab</th>
                   <th>Nilai</th>
                   <th>Kontrol Proktor</th>
                 </tr>
               </thead>
-              <tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center;">Belum ada data peserta.</td></tr>'}</tbody>
+              <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;">Belum ada data peserta.</td></tr>'}</tbody>
             </table>
           </div>
         </div>
       `;
       updateTampilanCountdownToken();
+
+      // Pertahankan floating callout grid nomor jika sedang dibuka saat auto-refresh berjalan
+      if (proctorState.gridCallout && proctorState.gridCallout.mapel === mapel) {
+        isiDanPosisikanProctorGridCallout(proctorState.gridCallout.noAbsen, mapel, null);
+      }
     }
 
     function mulaiCountdownTokenProktor() {
@@ -8388,46 +8837,50 @@
     // ---------------------------------------------------------
     function renderTabPeserta() {
       const d = proctorState.data;
-      const rowsHtml = d.muridList.map(m => `
-        <tr>
-          <td><strong>${escapeHtml(m.noAbsen)}</strong></td>
-          <td>${escapeHtml(m.nama)}</td>
-          <td><code>${escapeHtml(m.username)}</code></td>
-          <td><code>${escapeHtml(m.pin)}</code></td>
-          <td><span class="badge ${m.akomodasi.toUpperCase().includes('ABK') ? 'badge-abk' : 'badge-info'}">${escapeHtml(m.akomodasi)}</span></td>
-          <td style="white-space:nowrap;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalEditMurid(${m.rowIndex})">✎ Ubah</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="hapusMuridKonfirmasi(${m.rowIndex}, '${escapeHtml(m.nama)}')">🗑</button>
-          </td>
-        </tr>
-      `).join('');
+      const rowsHtml = (d.muridList || []).map(m => {
+        const isAbk = m.isAbk === true || String(m.abk || '').toUpperCase() === 'YA' || String(m.akomodasi || '').toUpperCase().includes('ABK');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(m.noAbsen)}</strong></td>
+            <td><code>${escapeHtml(m.username)}</code></td>
+            <td><code>${escapeHtml(m.pin)}</code></td>
+            <td>
+              <strong>${escapeHtml(m.nama)}</strong>
+              ${isAbk ? '<span class="badge badge-abk" style="margin-left:6px;" title="Siswa ABK — Fitur Bacakan Soal Aktif">ABK</span>' : ''}
+            </td>
+            <td>${isAbk ? '<span class="badge badge-abk">ABK (TTS Aktif)</span>' : '<span class="badge" style="background:#f1f5f9;color:#475569;">Reguler</span>'}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalEditMurid(${m.rowIndex})">✎ Ubah</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="hapusMuridKonfirmasi(${m.rowIndex}, '${escapeJsAttr(m.nama)}')">🗑</button>
+            </td>
+          </tr>`;
+      }).join('');
 
       document.getElementById('proctorContentContainer').innerHTML = `
         <div class="card">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
             <div>
-              <h3 style="margin:0; font-size:1.05rem;">Daftar Peserta Asesmen (${d.muridList.length} Murid)</h3>
-              <div style="font-size:0.82rem; color:var(--muted);">Kelola akun login peserta dan cetak kartu peserta ujian.</div>
+              <h3 style="margin:0; font-size:1.05rem;">Daftar Peserta Ujian &amp; Status Akomodasi ABK</h3>
+              <div style="font-size:0.82rem; color:var(--muted);">Total Peserta: <strong>${(d.muridList || []).length}</strong> murid</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="cetakKartuPeserta()">🖨️ Cetak Kartu Login</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalTambahMurid()">+ Tambah Peserta</button>
-              <button type="button" class="btn btn-success btn-sm" onclick="cetakKartuPesertaPdf()">🖨 Cetak Kartu Login PDF</button>
             </div>
           </div>
-
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Absen</th>
-                  <th>Nama Lengkap</th>
                   <th>Username</th>
                   <th>PIN</th>
+                  <th>Nama Lengkap</th>
                   <th>Akomodasi</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
-              <tbody>${rowsHtml || '<tr><td colspan="6" style="text-align:center;">Belum ada data murid di sheet Daftar_Murid.</td></tr>'}</tbody>
+              <tbody>${rowsHtml || '<tr><td colspan="6" style="text-align:center;">Belum ada data peserta.</td></tr>'}</tbody>
             </table>
           </div>
         </div>
@@ -8438,23 +8891,24 @@
       document.getElementById('modalMuridTitle').textContent = 'Tambah Peserta Ujian';
       document.getElementById('fMuridRowIndex').value = '0';
       document.getElementById('fMuridAbsen').value = '';
-      document.getElementById('fMuridPin').value = '';
       document.getElementById('fMuridUser').value = '';
+      document.getElementById('fMuridPin').value = '';
       document.getElementById('fMuridNama').value = '';
-      document.getElementById('fMuridAkomodasi').value = 'Reguler';
+      document.getElementById('fMuridIsAbk').checked = false;
       document.getElementById('modalFormMurid').classList.add('open');
     }
 
     function bukaModalEditMurid(rowIndex) {
-      const m = proctorState.data.muridList.find(x => x.rowIndex === rowIndex);
+      const m = (proctorState.data.muridList || []).find(x => x.rowIndex === rowIndex);
       if (!m) return;
+      const isAbk = m.isAbk === true || String(m.abk || '').toUpperCase() === 'YA' || String(m.akomodasi || '').toUpperCase().includes('ABK');
       document.getElementById('modalMuridTitle').textContent = 'Ubah Data Peserta';
       document.getElementById('fMuridRowIndex').value = m.rowIndex;
       document.getElementById('fMuridAbsen').value = m.noAbsen;
-      document.getElementById('fMuridPin').value = m.pin;
       document.getElementById('fMuridUser').value = m.username;
+      document.getElementById('fMuridPin').value = m.pin;
       document.getElementById('fMuridNama').value = m.nama;
-      document.getElementById('fMuridAkomodasi').value = m.akomodasi.toUpperCase().includes('ABK') ? 'ABK' : 'Reguler';
+      document.getElementById('fMuridIsAbk').checked = isAbk;
       document.getElementById('modalFormMurid').classList.add('open');
     }
 
@@ -8468,20 +8922,29 @@
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
+      const isAbkChecked = Boolean(document.getElementById('fMuridIsAbk').checked);
       google.script.run
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Simpan Peserta';
           tutupModalFormMurid();
-          muatDataProktor(true);
+          if (res && res.success) muatDataProktor(true);
+          else bukaDialogCbt({ type: 'error', title: 'Gagal', message: (res && res.message) || 'Gagal menyimpan data murid.', confirmText: 'Tutup' });
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Peserta';
+          bukaDialogCbt({ type: 'error', title: 'Gangguan Server', message: err.message, confirmText: 'Tutup' });
         })
         .saveMuridItem({
           rowIndex: Number(document.getElementById('fMuridRowIndex').value || 0),
           noAbsen: document.getElementById('fMuridAbsen').value,
-          pin: document.getElementById('fMuridPin').value,
           username: document.getElementById('fMuridUser').value,
+          pin: document.getElementById('fMuridPin').value,
           nama: document.getElementById('fMuridNama').value,
-          akomodasi: document.getElementById('fMuridAkomodasi').value
+          isAbk: isAbkChecked,
+          abk: isAbkChecked ? 'YA' : 'TIDAK',
+          akomodasi: isAbkChecked ? 'ABK' : 'Reguler'
         });
     }
 
