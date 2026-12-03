@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <!-- SheetJS CDN untuk Ekspor Excel (.xlsx) Rekapitulasi Nilai -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
   <script>
     /**
      * ADAPTER / POLYFILL google.script.run -> JSON REST API (fetch POST)
@@ -2924,6 +2926,360 @@
     .abk-switch-input:checked::after {
       transform: translateX(20px);
     }
+
+    /* =========================================================
+       TABEL MATRIKS REKAPITULASI NILAI LINTAS MAPEL (TAHAP 1)
+       ========================================================= */
+    .rekap-control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .rekap-segment-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+
+    .rekap-segment-btn {
+      border: none;
+      background: transparent;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .rekap-segment-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.25);
+    }
+
+    .rekap-matrix-wrap {
+      width: 100%;
+      max-height: 68vh;
+      overflow: auto;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+      position: relative;
+    }
+
+    .rekap-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.82rem;
+    }
+
+    .rekap-table th,
+    .rekap-table td {
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .rekap-table thead tr:first-child th {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      background: #0f4c81;
+      color: #ffffff;
+      font-weight: 800;
+      height: 36px;
+    }
+
+    .rekap-table thead tr:nth-child(2) th {
+      position: sticky;
+      top: 36px;
+      z-index: 11;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 800;
+      font-size: 0.74rem;
+    }
+
+    /* Sticky kolom No. Absen & Nama Murid di sisi kiri */
+    .rekap-sticky-no {
+      position: sticky;
+      left: 0;
+      z-index: 9;
+      background: #ffffff;
+      min-width: 44px;
+      max-width: 44px;
+    }
+
+    .rekap-sticky-nama {
+      position: sticky;
+      left: 44px;
+      z-index: 9;
+      background: #ffffff;
+      text-align: left !important;
+      min-width: 190px;
+      max-width: 230px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 2px 0 5px rgba(15, 23, 42, 0.06);
+    }
+
+    .rekap-table thead th.rekap-sticky-no,
+    .rekap-table thead th.rekap-sticky-nama {
+      z-index: 15 !important;
+    }
+
+    .rekap-table tbody tr:hover td {
+      background-color: #f8fafc;
+    }
+
+    .rekap-table tbody tr:hover td.rekap-sticky-no,
+    .rekap-table tbody tr:hover td.rekap-sticky-nama {
+      background-color: #f1f5f9;
+    }
+
+    .rekap-mapel-group-even {
+      background-color: #f8fafc;
+    }
+
+    .rekap-mapel-group-odd {
+      background-color: #ffffff;
+    }
+
+    .rekap-th-group-even {
+      background: #1e3a8a !important;
+    }
+
+    .rekap-th-group-odd {
+      background: #0f4c81 !important;
+    }
+
+    .rekap-input-perbaikan {
+      width: 58px;
+      padding: 4px 5px;
+      border: 1.5px solid #93c5fd;
+      border-radius: 7px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .rekap-input-perbaikan:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.16);
+      background: #eff6ff;
+    }
+
+    .rekap-input-perbaikan.has-val {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      color: #166534;
+    }
+
+    .rekap-cell-jadi {
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .rekap-cell-jadi.is-remedial {
+      background-color: #fef2f2 !important;
+      color: #b91c1c;
+    }
+
+    .rekap-cell-jadi.is-tuntas {
+      color: #166534;
+    }
+
+    .rekap-tfoot-row td {
+      background: #f1f5f9 !important;
+      font-weight: 800;
+      color: #0f172a;
+      border-top: 2px solid #94a3b8;
+    }
+
+    /* =========================================================
+       MODUL TARAF SERAP — BLANGKO RESMI & CETAK A4 LANDSCAPE
+       ========================================================= */
+    .taraf-serap-control-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .taraf-serap-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .taraf-serap-form-grid .form-group {
+      margin-bottom: 0;
+    }
+
+    .taraf-serap-form-grid label {
+      font-size: 0.76rem;
+      margin-bottom: 3px;
+      color: #334155;
+    }
+
+    .taraf-serap-form-grid .form-control {
+      padding: 6px 10px;
+      font-size: 0.83rem;
+      border-radius: 8px;
+    }
+
+    .taraf-serap-sheet-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+
+    .taraf-serap-sheet {
+      min-width: 980px;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .ts-kop-judul {
+      text-align: center;
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1.35;
+      font-size: 13px;
+      margin-bottom: 14px;
+      color: #000000;
+    }
+
+    .ts-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+      color: #000000;
+    }
+
+    .ts-table th,
+    .ts-table td {
+      border: 1px solid #000000;
+      padding: 5px 4px;
+      text-align: center;
+      vertical-align: middle;
+      word-wrap: break-word;
+    }
+
+    .ts-table thead th {
+      background: #f1f5f9;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .ts-table td.ts-col-mapel {
+      text-align: left;
+      padding-left: 7px;
+      padding-right: 6px;
+    }
+
+    .ts-table td.ts-col-submapel {
+      text-align: left;
+      padding-left: 16px;
+      padding-right: 6px;
+    }
+
+    .ts-table tr.ts-row-rata td {
+      font-weight: 700;
+      background: #f8fafc;
+    }
+
+    .ts-ttd-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: none;
+      margin-top: 18px;
+      font-size: 11.5px;
+      color: #000000;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .ts-ttd-table td {
+      border: none !important;
+      vertical-align: top;
+      padding: 2px 12px;
+      line-height: 1.4;
+    }
+
+    .ts-ttd-space {
+      height: 54px;
+    }
+
+    .ts-ttd-nama {
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    @media print {
+      body.printing-taraf-serap #printOnlyContainer {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      body.printing-taraf-serap .taraf-serap-sheet {
+        min-width: 100% !important;
+        width: 100% !important;
+      }
+
+      body.printing-taraf-serap .ts-kop-judul {
+        font-size: 11pt !important;
+        margin-bottom: 8pt !important;
+      }
+
+      body.printing-taraf-serap .ts-table {
+        font-size: 8.2pt !important;
+      }
+
+      body.printing-taraf-serap .ts-table th,
+      body.printing-taraf-serap .ts-table td {
+        padding: 3pt 2.5pt !important;
+        border: 1px solid #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body.printing-taraf-serap .ts-ttd-table {
+        font-size: 9pt !important;
+        margin-top: 12pt !important;
+      }
+
+      body.printing-taraf-serap .ts-ttd-space {
+        height: 42pt !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -3819,6 +4175,10 @@
       data: null,
       parsedBatch: []
     };
+
+    // Variabel global matriks Rekapitulasi Nilai Olahan (siap digunakan oleh modul Taraf Serap)
+    let rekapNilaiOlahan = null;
+    window.rekapNilaiOlahan = null;
 
     let previewState = {
       isOpen: false,
@@ -6255,31 +6615,1487 @@
       }
 
       syncProctorContextFilterVisibility(tabName);
+      if (tabName === 'tarafserap') {
+        renderTabTarafSerap();
+        return;
+      }
       renderProctorActiveTab();
     }
 
-    function renderTabRekapNilaiPlaceholder() {
-      document.getElementById('proctorContentContainer').innerHTML = `
-        <div class="card" style="text-align:center; padding:44px 24px; border:1.5px dashed #93c5fd; background:#f8fafc;">
-          <div style="font-size:2.4rem; margin-bottom:10px;">📋</div>
-          <h3 style="margin:0 0 6px; color:var(--primary-dark); font-size:1.08rem;">Modul Rekapitulasi Nilai Lintas Mapel — Siap Dikembangkan</h3>
-          <p style="margin:0 auto; max-width:520px; font-size:0.86rem; color:var(--muted);">
-            Kerangka menu lintas mata pelajaran telah aktif. Area ini siap diisi tabel rekapitulasi nilai gabungan seluruh mata pelajaran per peserta.
-          </p>
+    // =========================================================
+    // MODUL REKAPITULASI NILAI (LINTAS MAPEL & OLAHAN PERBAIKAN)
+    // =========================================================
+    let rekapUiState = {
+      loaded: false,
+      loading: false,
+      saving: false,
+      syncingMurni: false,
+      modeAturan: 'MAX_BEST', // 'MAX_BEST' | 'CAP_KKTP'
+      viewMode: 'LENGKAP',    // 'LENGKAP' | 'RINGKAS'
+      searchQuery: '',
+      statusFilter: 'ALL',    // 'ALL' | 'REMEDIAL' | 'TUNTAS'
+      hasUnsavedChanges: false,
+      lastSavedInfo: '',
+      kktp: 76,
+      mapelList: [],
+      baseRows: [],
+      perbaikanDraft: {}      // perbaikanDraft[noAbsen][mapelNama] = number | null
+    };
+
+    function roundNilai1Desimal(val) {
+      if (val === null || val === undefined || val === '' || isNaN(Number(val))) return null;
+      return Math.round(Number(val) * 10) / 10;
+    }
+
+    function hitungNilaiJadiFrontend(murni, perbaikan, modeAturan, kktp) {
+      const hasM = murni !== null && murni !== undefined && murni !== '' && !isNaN(Number(murni));
+      const hasP = perbaikan !== null && perbaikan !== undefined && perbaikan !== '' && !isNaN(Number(perbaikan));
+      const mVal = hasM ? roundNilai1Desimal(Number(murni)) : null;
+      const pVal = hasP ? roundNilai1Desimal(Number(perbaikan)) : null;
+      const kktpVal = Number(kktp || 76);
+
+      if (mVal === null && pVal === null) return null;
+      if (mVal === null && pVal !== null) return pVal;
+
+      if (modeAturan === 'CAP_KKTP') {
+        if (mVal < kktpVal && pVal !== null && pVal > 0) {
+          return roundNilai1Desimal(Math.min(kktpVal, Math.max(mVal, pVal)));
+        }
+        return mVal;
+      }
+
+      // Default Opsi 1: MAX_BEST (Nilai Terbaik)
+      return pVal !== null ? roundNilai1Desimal(Math.max(mVal, pVal)) : mVal;
+    }
+
+    function hitungMatriksRekapNilaiOlahan() {
+      const kktpVal = Number(rekapUiState.kktp || (proctorState.data && proctorState.data.config && proctorState.data.config.KKTP) || 76);
+      const modeAturan = rekapUiState.modeAturan || 'MAX_BEST';
+      const mapelList = rekapUiState.mapelList || [];
+      const baseRows = rekapUiState.baseRows || [];
+
+      const statMapelAcc = {};
+      mapelList.forEach(mp => {
+        statMapelAcc[mp.nama] = {
+          sumMurni: 0,
+          countMurni: 0,
+          sumJadi: 0,
+          countJadi: 0,
+          tuntasCount: 0,
+          belumTuntasCount: 0,
+          maxJadi: null,
+          minJadi: null
+        };
+      });
+
+      let totalSumRataKelas = 0;
+      let countMuridDenganNilai = 0;
+      let tuntasSemuaCount = 0;
+      let perluRemedialCount = 0;
+
+      const computedRows = baseRows.map(r => {
+        const nilaiByMapel = {};
+        let jumlahOlahan = 0;
+        let mapelTerisi = 0;
+        let mapelTuntas = 0;
+        const belumTuntasList = [];
+
+        mapelList.forEach(mp => {
+          const baseCell = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
+          const mVal = baseCell.murni !== undefined && baseCell.murni !== null ? roundNilai1Desimal(baseCell.murni) : null;
+
+          const draftMurid = rekapUiState.perbaikanDraft[r.noAbsen] || {};
+          const pVal = Object.prototype.hasOwnProperty.call(draftMurid, mp.nama)
+            ? draftMurid[mp.nama]
+            : (baseCell.perbaikan !== undefined && baseCell.perbaikan !== null ? roundNilai1Desimal(baseCell.perbaikan) : null);
+
+          const nVal = hitungNilaiJadiFrontend(mVal, pVal, modeAturan, kktpVal);
+          const isTuntas = nVal !== null ? (nVal >= kktpVal) : null;
+
+          const acc = statMapelAcc[mp.nama];
+          if (mVal !== null) {
+            acc.sumMurni += mVal;
+            acc.countMurni++;
+          }
+          if (nVal !== null) {
+            jumlahOlahan += nVal;
+            mapelTerisi++;
+            acc.sumJadi += nVal;
+            acc.countJadi++;
+            if (isTuntas) {
+              mapelTuntas++;
+              acc.tuntasCount++;
+            } else {
+              belumTuntasList.push(mp.nama);
+              acc.belumTuntasCount++;
+            }
+            if (acc.maxJadi === null || nVal > acc.maxJadi) acc.maxJadi = nVal;
+            if (acc.minJadi === null || nVal < acc.minJadi) acc.minJadi = nVal;
+          }
+
+          nilaiByMapel[mp.nama] = {
+            murni: mVal,
+            perbaikan: pVal,
+            jadi: nVal,
+            tuntas: isTuntas
+          };
+        });
+
+        const jumlahBulat = mapelTerisi > 0 ? roundNilai1Desimal(jumlahOlahan) : 0;
+        const rataRata = mapelTerisi > 0 ? roundNilai1Desimal(jumlahOlahan / mapelTerisi) : null;
+
+        let statusKetuntasan = 'Belum Ada Nilai';
+        let statusKode = 'KOSONG';
+        if (mapelTerisi > 0) {
+          totalSumRataKelas += rataRata;
+          countMuridDenganNilai++;
+          if (belumTuntasList.length > 0) {
+            statusKetuntasan = 'Remedial (' + belumTuntasList.length + ' Mapel)';
+            statusKode = 'REMEDIAL';
+            perluRemedialCount++;
+          } else if (mapelTerisi < mapelList.length) {
+            statusKetuntasan = 'Tuntas Sebagian (' + mapelTuntas + '/' + mapelList.length + ')';
+            statusKode = 'TUNTAS_SEBAGIAN';
+          } else {
+            statusKetuntasan = 'Tuntas (Semua Mapel)';
+            statusKode = 'TUNTAS_SEMUA';
+            tuntasSemuaCount++;
+          }
+        }
+
+        return {
+          noAbsen: r.noAbsen,
+          username: r.username,
+          nama: r.nama,
+          isAbk: r.isAbk,
+          nilaiByMapel: nilaiByMapel,
+          jumlahOlahan: jumlahBulat,
+          rataRata: rataRata,
+          mapelTerisi: mapelTerisi,
+          mapelTuntas: mapelTuntas,
+          belumTuntasList: belumTuntasList,
+          statusKetuntasan: statusKetuntasan,
+          statusKode: statusKode
+        };
+      });
+
+      const statistikPerMapel = {};
+      mapelList.forEach(mp => {
+        const acc = statMapelAcc[mp.nama];
+        statistikPerMapel[mp.nama] = {
+          pesertaDinilai: acc.countJadi,
+          tuntasCount: acc.tuntasCount,
+          belumTuntasCount: acc.belumTuntasCount,
+          tarafSerapPersen: acc.countJadi > 0 ? roundNilai1Desimal((acc.tuntasCount / acc.countJadi) * 100) : 0,
+          rataRataMurni: acc.countMurni > 0 ? roundNilai1Desimal(acc.sumMurni / acc.countMurni) : null,
+          rataRataJadi: acc.countJadi > 0 ? roundNilai1Desimal(acc.sumJadi / acc.countJadi) : null,
+          nilaiTertinggi: acc.maxJadi,
+          nilaiTerendah: acc.minJadi
+        };
+      });
+
+      // Simpan ke variabel global rekapNilaiOlahan untuk dipakai langsung oleh modul Taraf Serap
+      rekapNilaiOlahan = {
+        loaded: true,
+        kktp: kktpVal,
+        modeAturan: modeAturan,
+        viewMode: rekapUiState.viewMode,
+        lastSavedInfo: rekapUiState.lastSavedInfo,
+        mapelList: mapelList,
+        muridRows: computedRows,
+        statistikPerMapel: statistikPerMapel,
+        statistikKlasikal: {
+          totalMurid: computedRows.length,
+          muridDinilai: countMuridDenganNilai,
+          tuntasSemuaCount: tuntasSemuaCount,
+          perluRemedialCount: perluRemedialCount,
+          rataRataKelas: countMuridDenganNilai > 0 ? roundNilai1Desimal(totalSumRataKelas / countMuridDenganNilai) : null
+        }
+      };
+      window.rekapNilaiOlahan = rekapNilaiOlahan;
+      return rekapNilaiOlahan;
+    }
+
+    function muatDataRekapNilaiOlahan(preserveUnsavedDraft) {
+      if (rekapUiState.loading) return;
+      rekapUiState.loading = true;
+      renderTabRekapNilai();
+
+      google.script.run
+        .withSuccessHandler(res => {
+          rekapUiState.loading = false;
+          rekapUiState.syncingMurni = false;
+
+          if (!res || !res.success) {
+            bukaDialogCbt({
+              type: 'error',
+              title: 'Gagal Memuat Rekap Nilai',
+              message: (res && res.message) ? res.message : 'Tidak dapat mengambil data rekapitulasi nilai dari server.',
+              confirmText: 'Tutup'
+            });
+            renderTabRekapNilai();
+            return;
+          }
+
+          rekapUiState.loaded = true;
+          rekapUiState.kktp = Number(res.kktp || 76);
+          if (!preserveUnsavedDraft) {
+            rekapUiState.modeAturan = res.modeAturan || 'MAX_BEST';
+            rekapUiState.hasUnsavedChanges = false;
+          }
+          rekapUiState.lastSavedInfo = res.lastSavedInfo || '';
+          rekapUiState.mapelList = res.mapelList || [];
+          rekapUiState.baseRows = res.rows || [];
+
+          const nextDraft = {};
+          (res.rows || []).forEach(r => {
+            nextDraft[r.noAbsen] = {};
+            (res.mapelList || []).forEach(mp => {
+              const serverP = r.nilaiByMapel && r.nilaiByMapel[mp.nama] ? r.nilaiByMapel[mp.nama].perbaikan : null;
+              if (preserveUnsavedDraft &&
+                  rekapUiState.perbaikanDraft[r.noAbsen] &&
+                  Object.prototype.hasOwnProperty.call(rekapUiState.perbaikanDraft[r.noAbsen], mp.nama)) {
+                nextDraft[r.noAbsen][mp.nama] = rekapUiState.perbaikanDraft[r.noAbsen][mp.nama];
+              } else {
+                nextDraft[r.noAbsen][mp.nama] = serverP !== undefined ? serverP : null;
+              }
+            });
+          });
+          rekapUiState.perbaikanDraft = nextDraft;
+
+          hitungMatriksRekapNilaiOlahan();
+          if (proctorState.activeTab === 'tarafserap') {
+            renderTabTarafSerap();
+          } else {
+            renderTabRekapNilai();
+          }
+        })
+        .withFailureHandler(err => {
+          rekapUiState.loading = false;
+          rekapUiState.syncingMurni = false;
+          bukaDialogCbt({
+            type: 'error',
+            title: 'Gangguan Server',
+            message: err.message,
+            confirmText: 'Tutup'
+          });
+          if (proctorState.activeTab === 'tarafserap') {
+            renderTabTarafSerap();
+          } else {
+            renderTabRekapNilai();
+          }
+        })
+        .getRekapNilaiOlahanData();
+    }
+
+    function sinkronkanNilaiMurniRekapNilai() {
+      rekapUiState.syncingMurni = true;
+      muatDataRekapNilaiOlahan(true);
+    }
+
+    function ubahModeAturanRekapNilai(newMode) {
+      if (rekapUiState.modeAturan === newMode) return;
+      rekapUiState.modeAturan = newMode;
+      rekapUiState.hasUnsavedChanges = true;
+      hitungMatriksRekapNilaiOlahan();
+      renderTabRekapNilai();
+    }
+
+    function ubahViewModeRekapNilai(newView) {
+      if (rekapUiState.viewMode === newView) return;
+      rekapUiState.viewMode = newView;
+      if (rekapNilaiOlahan) {
+        rekapNilaiOlahan.viewMode = newView;
+        window.rekapNilaiOlahan = rekapNilaiOlahan;
+      }
+      renderTabRekapNilai();
+    }
+
+    function onFilterRekapNilaiChange() {
+      const searchEl = document.getElementById('rekapSearchInput');
+      const statusEl = document.getElementById('rekapStatusFilter');
+      if (searchEl) rekapUiState.searchQuery = searchEl.value;
+      if (statusEl) rekapUiState.statusFilter = statusEl.value;
+      renderTabRekapNilai();
+    }
+
+    function onInputPerbaikanRekapNilai(noAbsen, mapelNama, inputEl) {
+      const rawStr = String(inputEl.value || '').trim();
+      let parsedVal = null;
+
+      if (rawStr !== '') {
+        let num = Number(rawStr);
+        if (!isNaN(num)) {
+          if (num < 0) { num = 0; inputEl.value = '0'; }
+          if (num > 100) { num = 100; inputEl.value = '100'; }
+          parsedVal = roundNilai1Desimal(num);
+        }
+      }
+
+      if (!rekapUiState.perbaikanDraft[noAbsen]) {
+        rekapUiState.perbaikanDraft[noAbsen] = {};
+      }
+      rekapUiState.perbaikanDraft[noAbsen][mapelNama] = parsedVal;
+      rekapUiState.hasUnsavedChanges = true;
+      inputEl.classList.toggle('has-val', parsedVal !== null);
+
+      const matriks = hitungMatriksRekapNilaiOlahan();
+      const rowData = matriks.muridRows.find(x => String(x.noAbsen) === String(noAbsen));
+      if (!rowData) return;
+
+      // Perbarui sel Nilai Jadi, Jumlah, Rata-rata & Status pada baris aktif tanpa menghilangkan fokus input
+      const safeAbsen = CSS.escape(String(noAbsen));
+      const safeMapel = CSS.escape(String(mapelNama));
+      const cellJadiEl = document.querySelector(`[data-rekap-jadi="${safeAbsen}|${safeMapel}"]`);
+      if (cellJadiEl) {
+        const cInfo = rowData.nilaiByMapel[mapelNama] || {};
+        cellJadiEl.textContent = cInfo.jadi !== null && cInfo.jadi !== undefined ? cInfo.jadi.toFixed(1) : '-';
+        cellJadiEl.classList.toggle('is-remedial', cInfo.jadi !== null && !cInfo.tuntas);
+        cellJadiEl.classList.toggle('is-tuntas', cInfo.jadi !== null && cInfo.tuntas);
+      }
+
+      const cellJmlEl = document.querySelector(`[data-rekap-jml="${safeAbsen}"]`);
+      if (cellJmlEl) {
+        cellJmlEl.textContent = rowData.mapelTerisi > 0 ? rowData.jumlahOlahan.toFixed(1) : '-';
+      }
+
+      const cellAvgEl = document.querySelector(`[data-rekap-avg="${safeAbsen}"]`);
+      if (cellAvgEl) {
+        cellAvgEl.textContent = rowData.rataRata !== null ? rowData.rataRata.toFixed(1) : '-';
+      }
+
+      const cellStatEl = document.querySelector(`[data-rekap-stat="${safeAbsen}"]`);
+      if (cellStatEl) {
+        cellStatEl.innerHTML = buildBadgeStatusKetuntasanRekap(rowData);
+      }
+
+      // Perbarui footer rata-rata per mapel
+      (matriks.mapelList || []).forEach(mp => {
+        const st = matriks.statistikPerMapel[mp.nama] || {};
+        const fJadiEl = document.querySelector(`[data-rekap-foot-jadi="${CSS.escape(mp.nama)}"]`);
+        if (fJadiEl) {
+          fJadiEl.textContent = st.rataRataJadi !== null ? st.rataRataJadi.toFixed(1) : '-';
+        }
+      });
+
+      const unsavedBadge = document.getElementById('rekapUnsavedBadge');
+      if (unsavedBadge) unsavedBadge.style.display = 'inline-flex';
+    }
+
+    function buildBadgeStatusKetuntasanRekap(rowData) {
+      if (rowData.statusKode === 'TUNTAS_SEMUA') {
+        return `<span class="badge badge-online" title="Semua mata pelajaran mencapai KKTP">✔ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
+      }
+      if (rowData.statusKode === 'TUNTAS_SEBAGIAN') {
+        return `<span class="badge badge-info" title="Semua mapel yang sudah diikuti tuntas">◐ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
+      }
+      if (rowData.statusKode === 'REMEDIAL') {
+        const detailMapel = (rowData.belumTuntasList || []).join(', ');
+        return `<span class="badge badge-offline" title="Mapel belum tuntas: ${escapeHtml(detailMapel)}">⚠ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
+      }
+      return `<span class="badge" style="background:#f1f5f9; color:#64748b;">— Belum Ada Nilai</span>`;
+    }
+
+    function simpanRekapNilaiOlahanKeServer() {
+      if (rekapUiState.saving) return;
+      rekapUiState.saving = true;
+      renderTabRekapNilai();
+
+      const payload = {
+        kktp: rekapUiState.kktp,
+        modeAturan: rekapUiState.modeAturan,
+        perbaikanByAbsen: rekapUiState.perbaikanDraft
+      };
+
+      google.script.run
+        .withSuccessHandler(res => {
+          rekapUiState.saving = false;
+          if (!res || !res.success) {
+            renderTabRekapNilai();
+            bukaDialogCbt({
+              type: 'error',
+              title: 'Gagal Menyimpan Olahan Nilai',
+              message: (res && res.message) ? res.message : 'Terjadi kendala saat menyimpan ke sheet Rekap_Nilai_Olahan.',
+              confirmText: 'Tutup'
+            });
+            return;
+          }
+
+          rekapUiState.hasUnsavedChanges = false;
+          rekapUiState.lastSavedInfo = res.lastSavedInfo || '';
+          rekapUiState.baseRows = res.rows || [];
+          hitungMatriksRekapNilaiOlahan();
+          renderTabRekapNilai();
+
+          bukaDialogCbt({
+            type: 'success',
+            title: 'Olahan Nilai Tersimpan',
+            message: 'Seluruh nilai perbaikan dan hasil nilai olahan lintas mata pelajaran berhasil disimpan ke sheet Rekap_Nilai_Olahan.',
+            confirmText: 'OK'
+          });
+        })
+        .withFailureHandler(err => {
+          rekapUiState.saving = false;
+          renderTabRekapNilai();
+          bukaDialogCbt({
+            type: 'error',
+            title: 'Gangguan Koneksi',
+            message: err.message,
+            confirmText: 'Tutup'
+          });
+        })
+        .saveRekapNilaiOlahan(payload);
+    }
+
+    function renderTabRekapNilai() {
+      const container = document.getElementById('proctorContentContainer');
+
+      if (!rekapUiState.loaded && !rekapUiState.loading) {
+        muatDataRekapNilaiOlahan(false);
+        return;
+      }
+
+      if (rekapUiState.loading && !rekapUiState.loaded) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center; padding:42px 24px;">
+            <div class="refresh-spinner-ring"></div>
+            <div style="font-weight:800; color:var(--primary-dark); font-size:1rem;">Menarik Rekapitulasi Nilai Lintas Mata Pelajaran...</div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">Menggabungkan daftar peserta, nilai murni CBT terbaru, dan data olahan perbaikan.</div>
+          </div>`;
+        return;
+      }
+
+      const matriks = hitungMatriksRekapNilaiOlahan();
+      const mapelList = matriks.mapelList || [];
+      const kktpVal = matriks.kktp;
+      const isLengkap = rekapUiState.viewMode === 'LENGKAP';
+
+      const qLower = String(rekapUiState.searchQuery || '').trim().toLowerCase();
+      const filteredRows = (matriks.muridRows || []).filter(r => {
+        if (qLower) {
+          const matchNama = String(r.nama || '').toLowerCase().includes(qLower);
+          const matchAbsen = String(r.noAbsen || '').toLowerCase().includes(qLower);
+          if (!matchNama && !matchAbsen) return false;
+        }
+        if (rekapUiState.statusFilter === 'REMEDIAL') return r.statusKode === 'REMEDIAL';
+        if (rekapUiState.statusFilter === 'TUNTAS') return r.statusKode === 'TUNTAS_SEMUA' || r.statusKode === 'TUNTAS_SEBAGIAN';
+        return true;
+      });
+
+      // Header Tingkat 1 (Nama Mata Pelajaran)
+      const thGroupMapelHtml = mapelList.map((mp, idx) => {
+        const cls = idx % 2 === 0 ? 'rekap-th-group-even' : 'rekap-th-group-odd';
+        const colspan = isLengkap ? 3 : 1;
+        return `<th colspan="${colspan}" class="${cls}" title="${escapeHtml(mp.nama)}">${escapeHtml(mp.nama)}</th>`;
+      }).join('');
+
+      // Header Tingkat 2 (Sub-kolom Murni, Perbaikan, Nilai Jadi)
+      const thSubMapelHtml = mapelList.map((mp, idx) => {
+        const bgCls = idx % 2 === 0 ? 'rekap-mapel-group-even' : 'rekap-mapel-group-odd';
+        if (!isLengkap) {
+          return `<th class="${bgCls}" style="min-width:68px;">Nilai Jadi</th>`;
+        }
+        return `
+          <th class="${bgCls}" style="min-width:54px;" title="Nilai Murni CBT">Murni</th>
+          <th class="${bgCls}" style="min-width:68px;" title="Input Nilai Perbaikan / Remedial">Perbaikan</th>
+          <th class="${bgCls}" style="min-width:58px;" title="Hasil Nilai Olahan">Jadi</th>`;
+      }).join('');
+
+      // Baris Data Murid
+      let tbodyHtml = '';
+      if (filteredRows.length === 0) {
+        const totalCols = 5 + (mapelList.length * (isLengkap ? 3 : 1));
+        tbodyHtml = `<tr><td colspan="${totalCols}" style="padding:28px; color:var(--muted);">Tidak ada data murid yang sesuai dengan filter pencarian.</td></tr>`;
+      } else {
+        tbodyHtml = filteredRows.map(r => {
+          const cellsMapelHtml = mapelList.map((mp, idx) => {
+            const bgCls = idx % 2 === 0 ? 'rekap-mapel-group-even' : 'rekap-mapel-group-odd';
+            const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
+            const mText = c.murni !== null && c.murni !== undefined ? c.murni.toFixed(1) : '-';
+            const pValStr = c.perbaikan !== null && c.perbaikan !== undefined ? String(c.perbaikan) : '';
+            const nText = c.jadi !== null && c.jadi !== undefined ? c.jadi.toFixed(1) : '-';
+            const jadiStatusCls = c.jadi !== null && c.jadi !== undefined
+              ? (c.tuntas ? 'is-tuntas' : 'is-remedial')
+              : '';
+
+            if (!isLengkap) {
+              return `<td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
+            }
+
+            return `
+              <td class="${bgCls}" style="color:#475569;">${mText}</td>
+              <td class="${bgCls}">
+                <input type="number" step="0.1" min="0" max="100"
+                  class="rekap-input-perbaikan ${pValStr !== '' ? 'has-val' : ''}"
+                  value="${escapeHtml(pValStr)}"
+                  placeholder="-"
+                  aria-label="Nilai Perbaikan ${escapeHtml(r.nama)} - ${escapeHtml(mp.nama)}"
+                  oninput="onInputPerbaikanRekapNilai('${escapeJsAttr(r.noAbsen)}', '${escapeJsAttr(mp.nama)}', this)" />
+              </td>
+              <td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
+          }).join('');
+
+          return `
+            <tr>
+              <td class="rekap-sticky-no" style="font-weight:700;">${escapeHtml(r.noAbsen)}</td>
+              <td class="rekap-sticky-nama" style="font-weight:700;" title="${escapeHtml(r.nama)}">
+                ${escapeHtml(r.nama)}
+                ${r.isAbk ? '<span class="badge badge-abk" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;">ABK</span>' : ''}
+              </td>
+              ${cellsMapelHtml}
+              <td style="font-weight:700; background:#fffbeb;" data-rekap-jml="${escapeHtml(r.noAbsen)}">${r.mapelTerisi > 0 ? r.jumlahOlahan.toFixed(1) : '-'}</td>
+              <td style="font-weight:800; color:var(--primary-dark); background:#eff6ff;" data-rekap-avg="${escapeHtml(r.noAbsen)}">${r.rataRata !== null ? r.rataRata.toFixed(1) : '-'}</td>
+              <td data-rekap-stat="${escapeHtml(r.noAbsen)}">${buildBadgeStatusKetuntasanRekap(r)}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      // Baris Footer Rata-rata Kelas per Mapel
+      const tfootCellsHtml = mapelList.map(mp => {
+        const st = matriks.statistikPerMapel[mp.nama] || {};
+        const avgM = st.rataRataMurni !== null ? st.rataRataMurni.toFixed(1) : '-';
+        const avgN = st.rataRataJadi !== null ? st.rataRataJadi.toFixed(1) : '-';
+        if (!isLengkap) {
+          return `<td data-rekap-foot-jadi="${escapeHtml(mp.nama)}">${avgN}</td>`;
+        }
+        return `
+          <td style="color:#475569;">${avgM}</td>
+          <td>—</td>
+          <td data-rekap-foot-jadi="${escapeHtml(mp.nama)}">${avgN}</td>`;
+      }).join('');
+
+      const avgKelasStr = matriks.statistikKlasikal.rataRataKelas !== null
+        ? matriks.statistikKlasikal.rataRataKelas.toFixed(1)
+        : '-';
+
+      container.innerHTML = `
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
+            <div>
+              <h3 style="margin:0 0 4px; color:var(--primary-dark); font-size:1.1rem;">📋 Rekapitulasi Nilai Lintas Mata Pelajaran &amp; Olahan Perbaikan</h3>
+              <div style="font-size:0.82rem; color:var(--muted);">
+                KKTP Sekolah: <strong>${kktpVal}</strong> • Total Peserta: <strong>${matriks.statistikKlasikal.totalMurid}</strong> • Mapel Aktif: <strong>${mapelList.length}</strong>
+                ${rekapUiState.lastSavedInfo ? ` • Tersimpan: <strong>${escapeHtml(rekapUiState.lastSavedInfo)}</strong>` : ''}
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+              <span id="rekapUnsavedBadge" class="badge" style="display:${rekapUiState.hasUnsavedChanges ? 'inline-flex' : 'none'}; background:#fef3c7; color:#92400e; border:1px solid #f59e0b;">
+                ● Ada perubahan belum disimpan
+              </span>
+              <span class="badge badge-online">Tuntas Semua: ${matriks.statistikKlasikal.tuntasSemuaCount}</span>
+              <span class="badge badge-offline">Remedial: ${matriks.statistikKlasikal.perluRemedialCount}</span>
+            </div>
+          </div>
+
+          <!-- PANEL KONTROL ATURAN OLAHAN, MODE TAMPILAN & TOMBOL AKSI -->
+          <div class="rekap-control-panel">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+              <div>
+                <div style="font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px;">
+                  1. Aturan Perhitungan Nilai Jadi (N)
+                </div>
+                <div class="rekap-segment-group" role="group" aria-label="Aturan Perhitungan Nilai Jadi">
+                  <button type="button" class="rekap-segment-btn ${rekapUiState.modeAturan === 'MAX_BEST' ? 'active' : ''}"
+                    onclick="ubahModeAturanRekapNilai('MAX_BEST')">
+                    Opsi 1: Nilai Terbaik — Max(Murni, Perbaikan)
+                  </button>
+                  <button type="button" class="rekap-segment-btn ${rekapUiState.modeAturan === 'CAP_KKTP' ? 'active' : ''}"
+                    onclick="ubahModeAturanRekapNilai('CAP_KKTP')">
+                    Opsi 2: Batas Maksimal KKTP (${kktpVal})
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div style="font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px;">
+                  2. Filter Tampilan Tabel
+                </div>
+                <div class="rekap-segment-group" role="group" aria-label="Filter Tampilan Tabel">
+                  <button type="button" class="rekap-segment-btn ${isLengkap ? 'active' : ''}"
+                    onclick="ubahViewModeRekapNilai('LENGKAP')">
+                    Mode Lengkap (Murni + Perbaikan + Jadi)
+                  </button>
+                  <button type="button" class="rekap-segment-btn ${!isLengkap ? 'active' : ''}"
+                    onclick="ubahViewModeRekapNilai('RINGKAS')">
+                    Mode Ringkas (Nilai Jadi Saja)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <input type="text" id="rekapSearchInput" class="form-control" style="width:210px; padding:6px 10px; font-size:0.82rem;"
+                  placeholder="🔍 Cari nama / no. absen..." value="${escapeHtml(rekapUiState.searchQuery)}"
+                  oninput="onFilterRekapNilaiChange()" />
+                <select id="rekapStatusFilter" class="form-control" style="width:auto; padding:6px 10px; font-size:0.82rem; font-weight:700;"
+                  onchange="onFilterRekapNilaiChange()">
+                  <option value="ALL" ${rekapUiState.statusFilter === 'ALL' ? 'selected' : ''}>Semua Peserta (${matriks.muridRows.length})</option>
+                  <option value="REMEDIAL" ${rekapUiState.statusFilter === 'REMEDIAL' ? 'selected' : ''}>Perlu Remedial (${matriks.statistikKlasikal.perluRemedialCount})</option>
+                  <option value="TUNTAS" ${rekapUiState.statusFilter === 'TUNTAS' ? 'selected' : ''}>Sudah Tuntas</option>
+                </select>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSimpanRekapNilai"
+                  ${rekapUiState.saving ? 'disabled' : ''} onclick="simpanRekapNilaiOlahanKeServer()">
+                  ${rekapUiState.saving ? '⏳ Menyimpan...' : '💾 Simpan Olahan Nilai'}
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnSyncMurniRekap"
+                  ${rekapUiState.syncingMurni ? 'disabled' : ''} onclick="sinkronkanNilaiMurniRekapNilai()">
+                  ${rekapUiState.syncingMurni ? '⏳ Menyinkronkan...' : '🔄 Sinkronkan Nilai Murni Terbaru'}
+                </button>
+                <button type="button" class="btn btn-success btn-sm" onclick="unduhExcelRekapNilai()">
+                  📥 Unduh Excel Rekap Nilai
+                </button>
+                <button type="button" class="btn btn-warning btn-sm" onclick="cetakRekapNilai()">
+                  🖨 Cetak Rekap
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TABEL MATRIKS LINTAS MATA PELAJARAN -->
+          <div class="rekap-matrix-wrap">
+            <table class="rekap-table">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="rekap-sticky-no">No</th>
+                  <th rowspan="2" class="rekap-sticky-nama">Nama Peserta Didik</th>
+                  ${thGroupMapelHtml}
+                  <th rowspan="2" style="background:#b45309; min-width:86px;">Jumlah<br>Olahan</th>
+                  <th rowspan="2" style="background:#0a355c; min-width:82px;">Rata-rata<br>Murid</th>
+                  <th rowspan="2" style="background:#1e293b; min-width:155px;">Status Ketuntasan</th>
+                </tr>
+                <tr>
+                  ${thSubMapelHtml}
+                </tr>
+              </thead>
+              <tbody>
+                ${tbodyHtml}
+              </tbody>
+              <tfoot>
+                <tr class="rekap-tfoot-row">
+                  <td colspan="2" class="rekap-sticky-no" style="text-align:right; padding-right:12px;">RATA-RATA KELAS</td>
+                  ${tfootCellsHtml}
+                  <td>—</td>
+                  <td style="color:var(--primary-dark);">${avgKelasStr}</td>
+                  <td>KKTP: ${kktpVal}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       `;
     }
 
-    function renderTabTarafSerapPlaceholder() {
-      document.getElementById('proctorContentContainer').innerHTML = `
-        <div class="card" style="text-align:center; padding:44px 24px; border:1.5px dashed #93c5fd; background:#f8fafc;">
-          <div style="font-size:2.4rem; margin-bottom:10px;">📊</div>
-          <h3 style="margin:0 0 6px; color:var(--primary-dark); font-size:1.08rem;">Modul Analisis Taraf Serap — Siap Dikembangkan</h3>
-          <p style="margin:0 auto; max-width:520px; font-size:0.86rem; color:var(--muted);">
-            Kerangka menu taraf serap kurikulum telah aktif. Area ini siap menampilkan persentase ketuntasan klasikal dan perbandingan daya serap antar mata pelajaran.
-          </p>
+    function unduhExcelRekapNilai() {
+      const matriks = hitungMatriksRekapNilaiOlahan();
+      const mapelList = matriks.mapelList || [];
+      const isLengkap = rekapUiState.viewMode === 'LENGKAP';
+      const labelAturan = matriks.modeAturan === 'CAP_KKTP'
+        ? 'Opsi 2: Batas Maksimal KKTP (' + matriks.kktp + ')'
+        : 'Opsi 1: Nilai Terbaik Max(Murni, Perbaikan)';
+
+      const aoa = [
+        ['REKAPITULASI NILAI LINTAS MATA PELAJARAN — ' + String(schoolBranding.namaSekolah || 'SD 3 JOJO').toUpperCase()],
+        ['KKTP: ' + matriks.kktp + ' | Aturan Olahan: ' + labelAturan + ' | Mode Tampilan: ' + (isLengkap ? 'Lengkap (M, P, Jadi)' : 'Ringkas (Nilai Jadi)')],
+        []
+      ];
+
+      const rowHead1 = ['No. Absen', 'Nama Peserta Didik'];
+      const rowHead2 = ['', ''];
+
+      mapelList.forEach(mp => {
+        if (isLengkap) {
+          rowHead1.push(mp.nama, '', '');
+          rowHead2.push('Murni', 'Perbaikan', 'Nilai Jadi');
+        } else {
+          rowHead1.push(mp.nama);
+          rowHead2.push('Nilai Jadi');
+        }
+      });
+
+      rowHead1.push('Jumlah Nilai Olahan', 'Rata-rata Murid', 'Status Ketuntasan');
+      rowHead2.push('', '', '');
+      aoa.push(rowHead1, rowHead2);
+
+      (matriks.muridRows || []).forEach(r => {
+        const line = [r.noAbsen, r.nama];
+        mapelList.forEach(mp => {
+          const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
+          if (isLengkap) {
+            line.push(
+              c.murni !== null ? c.murni : '',
+              c.perbaikan !== null ? c.perbaikan : '',
+              c.jadi !== null ? c.jadi : ''
+            );
+          } else {
+            line.push(c.jadi !== null ? c.jadi : '');
+          }
+        });
+        line.push(
+          r.mapelTerisi > 0 ? r.jumlahOlahan : '',
+          r.rataRata !== null ? r.rataRata : '',
+          r.statusKetuntasan
+        );
+        aoa.push(line);
+      });
+
+      // Baris rata-rata kelas di bawah tabel
+      const footLine = ['', 'RATA-RATA KELAS'];
+      mapelList.forEach(mp => {
+        const st = matriks.statistikPerMapel[mp.nama] || {};
+        if (isLengkap) {
+          footLine.push(
+            st.rataRataMurni !== null ? st.rataRataMurni : '',
+            '',
+            st.rataRataJadi !== null ? st.rataRataJadi : ''
+          );
+        } else {
+          footLine.push(st.rataRataJadi !== null ? st.rataRataJadi : '');
+        }
+      });
+      footLine.push('', matriks.statistikKlasikal.rataRataKelas !== null ? matriks.statistikKlasikal.rataRataKelas : '', '');
+      aoa.push(footLine);
+
+      const safeSchool = String(schoolBranding.namaSekolah || 'SD_3_Jojo').replace(/[^a-zA-Z0-9]/g, '_');
+      const fileName = `Rekap_Nilai_Olahan_${safeSchool}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      if (typeof XLSX !== 'undefined' && XLSX.utils) {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_Olahan');
+        XLSX.writeFile(wb, fileName);
+      } else {
+        // Fallback jika library CDN sedang offline
+        const csvContent = aoa.map(row => row.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName.replace(/\.xlsx$/, '.csv');
+        link.click();
+      }
+    }
+
+    function cetakRekapNilai() {
+      const matriks = hitungMatriksRekapNilaiOlahan();
+      const mapelList = matriks.mapelList || [];
+      const isLengkap = rekapUiState.viewMode === 'LENGKAP';
+      const cfg = (proctorState.data && proctorState.data.config) || {};
+      const labelAturan = matriks.modeAturan === 'CAP_KKTP'
+        ? 'Opsi 2: Batas Maksimal KKTP (' + matriks.kktp + ')'
+        : 'Opsi 1: Nilai Terbaik Max(Murni, Perbaikan)';
+
+      const thGroup = mapelList.map(mp =>
+        `<th colspan="${isLengkap ? 3 : 1}" style="border:1px solid #334155; padding:5px; background:#e2e8f0; text-align:center;">${escapeHtml(mp.nama)}</th>`
+      ).join('');
+
+      const thSub = mapelList.map(() => isLengkap
+        ? `<th style="border:1px solid #334155; padding:4px; font-size:8.5pt;">M</th><th style="border:1px solid #334155; padding:4px; font-size:8.5pt;">P</th><th style="border:1px solid #334155; padding:4px; font-size:8.5pt;">Jadi</th>`
+        : `<th style="border:1px solid #334155; padding:4px; font-size:8.5pt;">Nilai Jadi</th>`
+      ).join('');
+
+      const bodyRows = (matriks.muridRows || []).map(r => {
+        const cols = mapelList.map(mp => {
+          const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
+          const mTxt = c.murni !== null ? c.murni.toFixed(1) : '-';
+          const pTxt = c.perbaikan !== null ? c.perbaikan.toFixed(1) : '-';
+          const nTxt = c.jadi !== null ? c.jadi.toFixed(1) : '-';
+          const warnStyle = (c.jadi !== null && !c.tuntas) ? 'background:#fee2e2; color:#991b1b; font-weight:800;' : 'font-weight:800;';
+
+          if (!isLengkap) {
+            return `<td style="border:1px solid #334155; padding:4px; text-align:center; ${warnStyle}">${nTxt}</td>`;
+          }
+          return `
+            <td style="border:1px solid #334155; padding:4px; text-align:center;">${mTxt}</td>
+            <td style="border:1px solid #334155; padding:4px; text-align:center;">${pTxt}</td>
+            <td style="border:1px solid #334155; padding:4px; text-align:center; ${warnStyle}">${nTxt}</td>`;
+        }).join('');
+
+        return `
+          <tr>
+            <td style="border:1px solid #334155; padding:4px; text-align:center;">${escapeHtml(r.noAbsen)}</td>
+            <td style="border:1px solid #334155; padding:4px 6px;">${escapeHtml(r.nama)}</td>
+            ${cols}
+            <td style="border:1px solid #334155; padding:4px; text-align:center; font-weight:700;">${r.mapelTerisi > 0 ? r.jumlahOlahan.toFixed(1) : '-'}</td>
+            <td style="border:1px solid #334155; padding:4px; text-align:center; font-weight:800;">${r.rataRata !== null ? r.rataRata.toFixed(1) : '-'}</td>
+            <td style="border:1px solid #334155; padding:4px 6px; font-size:8.5pt;">${escapeHtml(r.statusKetuntasan)}</td>
+          </tr>`;
+      }).join('');
+
+      const printBox = document.getElementById('printOnlyContainer');
+      printBox.innerHTML = `
+        <div style="font-family:Arial, sans-serif; color:#0f172a; padding:8px;">
+          <div class="kop-cetak">
+            <img src="${escapeHtml(schoolBranding.logoUrl)}" alt="Logo" />
+            <div>
+              <div style="font-size:14pt; font-weight:800; text-transform:uppercase;">${escapeHtml(schoolBranding.namaSekolah)}</div>
+              <div style="font-size:9.5pt; color:#334155;">${escapeHtml(schoolBranding.alamatSekolah)}</div>
+              <div style="font-size:11pt; font-weight:800; margin-top:4px;">DAFTAR REKAPITULASI NILAI LINTAS MATA PELAJARAN</div>
+            </div>
+          </div>
+
+          <div style="font-size:9pt; margin-bottom:10px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <span><strong>Kelas / Fase:</strong> ${escapeHtml(cfg.Kelas_Fase || '-')} • <strong>Tahun Ajaran:</strong> ${escapeHtml(cfg.Tahun_Ajaran || '-')}</span>
+            <span><strong>KKTP:</strong> ${matriks.kktp} • <strong>Aturan:</strong> ${escapeHtml(labelAturan)}</span>
+          </div>
+
+          <table style="width:100%; border-collapse:collapse; font-size:9pt;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">No</th>
+                <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0; text-align:left;">Nama Peserta Didik</th>
+                ${thGroup}
+                <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">Jumlah</th>
+                <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">Rata-rata</th>
+                <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">Status Ketuntasan</th>
+              </tr>
+              <tr>${thSub}</tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+
+          <div style="margin-top:22px; display:flex; justify-content:space-between; font-size:9.5pt; page-break-inside:avoid;">
+            <div style="width:42%; text-align:center;">
+              <div>Mengetahui,<br>Kepala ${escapeHtml(schoolBranding.namaSekolah)}</div>
+              <div style="height:54px;"></div>
+              <div><strong>( ........................................ )</strong></div>
+            </div>
+            <div style="width:42%; text-align:center;">
+              <div>Kudus, ${escapeHtml(new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))}<br>Guru Kelas / Proktor Asesmen</div>
+              <div style="height:54px;"></div>
+              <div><strong>${escapeHtml((proctorState.proctor && proctorState.proctor.nama) || '........................................')}</strong></div>
+            </div>
+          </div>
         </div>
       `;
+
+      window.print();
+    }
+
+    // =========================================================
+    // MODUL TARAF SERAP (FORMAT BLANGKO RESMI INSTANSI)
+    // =========================================================
+    let tarafSerapUiState = {
+      initialized: false,
+      jenisAsesmen: '',
+      semester: 'SEMESTER GASAL',
+      tahunAjaran: '',
+      kotaTanggal: '',
+      namaKepsek: 'NURCHOLIS, S.Pd.SD',
+      nipKepsek: 'NIP. 19820107 201101 1 005',
+      jabatanGuru: 'Guru Kelas VI (enam)',
+      namaGuru: 'Fachrul Tri Hidayatullah, S.Pd.',
+      nipGuru: 'NIP. 19940227 201903 1 013'
+    };
+
+    function getTanggalIndonesiaHariIni() {
+      const bulanIndo = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      const now = new Date();
+      return now.getDate() + ' ' + bulanIndo[now.getMonth()] + ' ' + now.getFullYear();
+    }
+
+    function initDefaultTarafSerapConfig() {
+      const cfg = (proctorState.data && proctorState.data.config) || {};
+      if (!tarafSerapUiState.initialized) {
+        const rawJudul = String(cfg.Judul_Ujian || '').trim();
+        tarafSerapUiState.jenisAsesmen = rawJudul
+          ? rawJudul.toUpperCase()
+          : 'SUMATIF TENGAH SEMESTER (STS) GANJIL';
+
+        const rawTa = String(cfg.Tahun_Ajaran || '2026/2027')
+          .replace(/^tahun\s*ajaran\s*/i, '')
+          .trim();
+        tarafSerapUiState.tahunAjaran = rawTa || '2026/2027';
+        tarafSerapUiState.kotaTanggal = 'Kudus, ' + getTanggalIndonesiaHariIni();
+        tarafSerapUiState.initialized = true;
+      }
+    }
+
+    function formatDesimalId2(num) {
+      if (num === null || num === undefined || isNaN(Number(num))) return '-';
+      return Number(num).toFixed(2).replace('.', ',');
+    }
+
+    function formatRataIntervalTarafSerap(num) {
+      if (num === null || num === undefined || isNaN(Number(num))) return '0';
+      if (Math.abs(num) < 1e-9) return '0';
+      if (Math.abs(num - Math.round(num)) < 1e-9) return String(Math.round(num));
+      return Number(num).toFixed(2).replace('.', ',');
+    }
+
+    function isMapelMuatanLokal(mp) {
+      const kel = String((mp && mp.kelompok) || '').trim();
+      const nama = String((mp && mp.nama) || '').trim();
+      return /muatan\s*lokal|mulok/i.test(kel) ||
+             /bahasa\s*jawa|basa\s*jawa|\bbtq\b|muatan\s*lokal|mulok/i.test(nama);
+    }
+
+    function hitungStatistikTarafSerapMapel(mpNama, muridRows) {
+      const bins = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      let jumlahSiswa = 0;
+      let sumNilai = 0;
+
+      (muridRows || []).forEach(r => {
+        const cell = r.nilaiByMapel && r.nilaiByMapel[mpNama];
+        if (!cell || cell.jadi === null || cell.jadi === undefined || isNaN(Number(cell.jadi))) return;
+
+        const nilaiJadi = Number(cell.jadi);
+        jumlahSiswa++;
+        sumNilai += nilaiJadi;
+
+        const bulat = Math.max(0, Math.min(100, Math.round(nilaiJadi)));
+        const idxBin = bulat <= 10 ? 0 : Math.floor((bulat - 1) / 10);
+        bins[idxBin]++;
+      });
+
+      const rataRata = jumlahSiswa > 0 ? (sumNilai / jumlahSiswa) : null;
+      return {
+        jumlahSiswa: jumlahSiswa,
+        trgtPersen: '100%',
+        pTgPersen: '100%',
+        bins: bins,
+        rataRata: rataRata,
+        rataRataStr: rataRata !== null ? formatDesimalId2(rataRata) : '-',
+        ptsStr: rataRata !== null ? (formatDesimalId2(rataRata) + '%') : '-',
+        ket: ''
+      };
+    }
+
+    function susunDataTabelTarafSerap() {
+      const matriks = rekapNilaiOlahan || hitungMatriksRekapNilaiOlahan();
+      const mapelList = matriks.mapelList || [];
+      const muridRows = matriks.muridRows || [];
+
+      const regulerList = [];
+      const mulokList = [];
+
+      mapelList.forEach(mp => {
+        if (isMapelMuatanLokal(mp)) mulokList.push(mp);
+        else regulerList.push(mp);
+      });
+
+      const displayRows = [];
+      const activeStats = [];
+
+      // 1. Mata Pelajaran Reguler (1, 2, 3, ...)
+      regulerList.forEach((mp, idx) => {
+        const stat = hitungStatistikTarafSerapMapel(mp.nama, muridRows);
+        displayRows.push({
+          rowType: 'REGULER',
+          noLabel: String(idx + 1),
+          mapelLabel: mp.nama,
+          stat: stat
+        });
+        if (stat.jumlahSiswa > 0) activeStats.push(stat);
+      });
+
+      // 2. Pengelompokan Muatan Lokal di nomor terakhir (jika ada)
+      if (mulokList.length > 0) {
+        const noMulok = String(regulerList.length + 1);
+        displayRows.push({
+          rowType: 'MULOK_HEADER',
+          noLabel: noMulok,
+          mapelLabel: 'Muatan Lokal',
+          stat: null
+        });
+
+        const hurufSub = 'abcdefghijklmnopqrstuvwxyz';
+        const totalSubBaris = Math.max(3, mulokList.length);
+        for (let i = 0; i < totalSubBaris; i++) {
+          const prefixHuruf = (hurufSub[i] || String(i + 1)) + '. ';
+          if (i < mulokList.length) {
+            const mpMulok = mulokList[i];
+            const statMulok = hitungStatistikTarafSerapMapel(mpMulok.nama, muridRows);
+            displayRows.push({
+              rowType: 'MULOK_ITEM',
+              noLabel: '',
+              mapelLabel: prefixHuruf + mpMulok.nama,
+              stat: statMulok
+            });
+            if (statMulok.jumlahSiswa > 0) activeStats.push(statMulok);
+          } else {
+            displayRows.push({
+              rowType: 'MULOK_PLACEHOLDER',
+              noLabel: '',
+              mapelLabel: prefixHuruf + '-',
+              stat: null
+            });
+          }
+        }
+      }
+
+      // 3. Baris RATA-RATA Bawah
+      const nAktif = activeStats.length;
+      const sumBins = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      let sumSiswa = 0;
+      let sumRata = 0;
+
+      activeStats.forEach(st => {
+        sumSiswa += st.jumlahSiswa;
+        sumRata += st.rataRata;
+        for (let b = 0; b < 10; b++) {
+          sumBins[b] += st.bins[b];
+        }
+      });
+
+      const avgSiswaStr = nAktif > 0 ? formatRataIntervalTarafSerap(sumSiswa / nAktif) : '0';
+      const avgBinsStr = sumBins.map(totalBin =>
+        nAktif > 0 ? formatRataIntervalTarafSerap(totalBin / nAktif) : '0'
+      );
+      const overallAvg = nAktif > 0 ? (sumRata / nAktif) : null;
+
+      const rataRataRow = {
+        jumlahSiswaStr: avgSiswaStr,
+        trgtPersen: '100%',
+        pTgPersen: '100%',
+        binsStr: avgBinsStr,
+        rataRataStr: overallAvg !== null ? formatDesimalId2(overallAvg) : '-',
+        ptsStr: overallAvg !== null ? (formatDesimalId2(overallAvg) + '%') : '-',
+        ket: ''
+      };
+
+      return {
+        displayRows: displayRows,
+        rataRataRow: rataRataRow,
+        activeCount: nAktif
+      };
+    }
+
+    function buildHtmlDokumenTarafSerap(forExcel) {
+      initDefaultTarafSerapConfig();
+      const cfg = (proctorState.data && proctorState.data.config) || {};
+      const namaSekolah = String(cfg.Nama_Sekolah || schoolBranding.namaSekolah || 'SD 3 Jojo').trim();
+      const dataTabel = susunDataTabelTarafSerap();
+
+      const judulUpper = String(tarafSerapUiState.jenisAsesmen || 'SUMATIF TENGAH SEMESTER (STS) GANJIL').toUpperCase();
+      const semesterUpper = String(tarafSerapUiState.semester || 'SEMESTER GASAL').toUpperCase();
+      const tahunAjaranUpper = String(tarafSerapUiState.tahunAjaran || '2026/2027')
+        .replace(/^tahun\s*ajaran\s*/i, '')
+        .trim()
+        .toUpperCase();
+
+      const intervalHeaders = ['0-10', '11-20', '21-30', '31-40', '41-50', '51-60', '61-70', '71-80', '81-90', '91-100'];
+
+      const bodyRowsHtml = dataTabel.displayRows.map(row => {
+        const isHeaderMulok = row.rowType === 'MULOK_HEADER';
+        const isSubMulok = row.rowType === 'MULOK_ITEM' || row.rowType === 'MULOK_PLACEHOLDER';
+        const tdMapelClass = isSubMulok ? 'ts-col-submapel' : 'ts-col-mapel';
+        const tdMapelStyle = forExcel
+          ? (isSubMulok ? 'text-align:left; padding-left:18px;' : 'text-align:left; padding-left:6px;')
+          : '';
+        const labelHtml = isHeaderMulok
+          ? `<strong>${escapeHtml(row.mapelLabel)}</strong>`
+          : escapeHtml(row.mapelLabel);
+
+        if (!row.stat) {
+          const emptyTds = new Array(16).fill('<td></td>').join('');
+          return `
+            <tr>
+              <td>${escapeHtml(row.noLabel)}</td>
+              <td class="${tdMapelClass}" style="${tdMapelStyle}">${labelHtml}</td>
+              ${emptyTds}
+            </tr>`;
+        }
+
+        const st = row.stat;
+        const binTds = st.bins.map(cnt => `<td>${cnt}</td>`).join('');
+        const numStyle = forExcel ? ' style="mso-number-format:\'0.00\';"' : '';
+        const txtStyle = forExcel ? ' style="mso-number-format:\'\\@\';"' : '';
+
+        return `
+          <tr>
+            <td>${escapeHtml(row.noLabel)}</td>
+            <td class="${tdMapelClass}" style="${tdMapelStyle}">${labelHtml}</td>
+            <td>${st.jumlahSiswa}</td>
+            <td${txtStyle}>${st.trgtPersen}</td>
+            <td${txtStyle}>${st.pTgPersen}</td>
+            ${binTds}
+            <td${numStyle}>${st.rataRataStr}</td>
+            <td${txtStyle}>${st.ptsStr}</td>
+            <td>${escapeHtml(st.ket)}</td>
+          </tr>`;
+      }).join('');
+
+      const rr = dataTabel.rataRataRow;
+      const rrBinTds = rr.binsStr.map(v => `<td>${v}</td>`).join('');
+      const rrNumStyle = forExcel ? ' style="mso-number-format:\'0.00\'; font-weight:bold;"' : '';
+      const rrTxtStyle = forExcel ? ' style="mso-number-format:\'\\@\'; font-weight:bold;"' : '';
+
+      const rataRataHtml = `
+        <tr class="ts-row-rata">
+          <td colspan="2" style="text-align:center; font-weight:700;">RATA-RATA</td>
+          <td>${rr.jumlahSiswaStr}</td>
+          <td${rrTxtStyle}>${rr.trgtPersen}</td>
+          <td${rrTxtStyle}>${rr.pTgPersen}</td>
+          ${rrBinTds}
+          <td${rrNumStyle}>${rr.rataRataStr}</td>
+          <td${rrTxtStyle}>${rr.ptsStr}</td>
+          <td></td>
+        </tr>`;
+
+      const intervalThHtml = intervalHeaders.map(lbl => {
+        const xlTextAttr = forExcel ? ' style="width:38px; mso-number-format:\'\\@\';"' : ' style="width:38px;"';
+        return `<th${xlTextAttr}>${lbl}</th>`;
+      }).join('');
+
+      const kopHtml = forExcel
+        ? `
+          <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+            <tr><td colspan="18" style="text-align:center; font-weight:bold; font-size:12pt; border:none;">PENCAPAIAN DAN DAYA SERAP</td></tr>
+            <tr><td colspan="18" style="text-align:center; font-weight:bold; font-size:12pt; border:none;">${escapeHtml(judulUpper)}</td></tr>
+            <tr><td colspan="18" style="text-align:center; font-weight:bold; font-size:12pt; border:none;">${escapeHtml(semesterUpper)}</td></tr>
+            <tr><td colspan="18" style="text-align:center; font-weight:bold; font-size:12pt; border:none;">TAHUN AJARAN ${escapeHtml(tahunAjaranUpper)}</td></tr>
+            <tr><td colspan="18" style="border:none; height:8px;"></td></tr>
+          </table>`
+        : `
+          <div class="ts-kop-judul">
+            <div>PENCAPAIAN DAN DAYA SERAP</div>
+            <div id="tsViewJudul">${escapeHtml(judulUpper)}</div>
+            <div id="tsViewSemester">${escapeHtml(semesterUpper)}</div>
+            <div id="tsViewTahunAjaran">TAHUN AJARAN ${escapeHtml(tahunAjaranUpper)}</div>
+          </div>`;
+
+      const ttdHtml = forExcel
+        ? `
+          <table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:10.5pt;">
+            <tr><td colspan="18" style="border:none; height:10px;"></td></tr>
+            <tr>
+              <td colspan="2" style="border:none;"></td>
+              <td colspan="6" style="border:none; text-align:left;">Mengetahui,</td>
+              <td colspan="3" style="border:none;"></td>
+              <td colspan="7" style="border:none; text-align:left;" id="tsViewKotaTanggal">${escapeHtml(tarafSerapUiState.kotaTanggal)}</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:none;"></td>
+              <td colspan="6" style="border:none; text-align:left;">Kepala ${escapeHtml(namaSekolah)}</td>
+              <td colspan="3" style="border:none;"></td>
+              <td colspan="7" style="border:none; text-align:left;" id="tsViewJabatanGuru">${escapeHtml(tarafSerapUiState.jabatanGuru)}</td>
+            </tr>
+            <tr><td colspan="18" style="border:none; height:48px;"></td></tr>
+            <tr>
+              <td colspan="2" style="border:none;"></td>
+              <td colspan="6" style="border:none; text-align:left; font-weight:bold; text-decoration:underline;">${escapeHtml(tarafSerapUiState.namaKepsek)}</td>
+              <td colspan="3" style="border:none;"></td>
+              <td colspan="7" style="border:none; text-align:left; font-weight:bold; text-decoration:underline;">${escapeHtml(tarafSerapUiState.namaGuru)}</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:none;"></td>
+              <td colspan="6" style="border:none; text-align:left;">${escapeHtml(tarafSerapUiState.nipKepsek)}</td>
+              <td colspan="3" style="border:none;"></td>
+              <td colspan="7" style="border:none; text-align:left;">${escapeHtml(tarafSerapUiState.nipGuru)}</td>
+            </tr>
+          </table>`
+        : `
+          <table class="ts-ttd-table">
+            <tr>
+              <td style="width:8%;"></td>
+              <td style="width:42%; text-align:left;">
+                <div>Mengetahui,</div>
+                <div>Kepala ${escapeHtml(namaSekolah)}</div>
+                <div class="ts-ttd-space"></div>
+                <div class="ts-ttd-nama" id="tsViewNamaKepsek">${escapeHtml(tarafSerapUiState.namaKepsek)}</div>
+                <div id="tsViewNipKepsek">${escapeHtml(tarafSerapUiState.nipKepsek)}</div>
+              </td>
+              <td style="width:10%;"></td>
+              <td style="width:40%; text-align:left;">
+                <div id="tsViewKotaTanggal">${escapeHtml(tarafSerapUiState.kotaTanggal)}</div>
+                <div id="tsViewJabatanGuru">${escapeHtml(tarafSerapUiState.jabatanGuru)}</div>
+                <div class="ts-ttd-space"></div>
+                <div class="ts-ttd-nama" id="tsViewNamaGuru">${escapeHtml(tarafSerapUiState.namaGuru)}</div>
+                <div id="tsViewNipGuru">${escapeHtml(tarafSerapUiState.nipGuru)}</div>
+              </td>
+            </tr>
+          </table>`;
+
+      return `
+        <div class="taraf-serap-sheet">
+          ${kopHtml}
+          <table class="ts-table" border="${forExcel ? '1' : '0'}">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:32px;">No.</th>
+                <th rowspan="2" style="width:195px;">Muatan Pelajaran</th>
+                <th rowspan="2" style="width:52px;">Jumlah<br>Siswa</th>
+                <th rowspan="2" style="width:46px;">Trgt<br>%</th>
+                <th rowspan="2" style="width:46px;">P Tg<br>%</th>
+                <th colspan="10">Jumlah siswa yang memperoleh nilai</th>
+                <th rowspan="2" style="width:66px;">Rata-rata<br>Nilai</th>
+                <th rowspan="2" style="width:66px;">PTS<br>%</th>
+                <th rowspan="2" style="width:62px;">Ket.</th>
+              </tr>
+              <tr>
+                ${intervalThHtml}
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRowsHtml}
+              ${rataRataHtml}
+            </tbody>
+          </table>
+          ${ttdHtml}
+        </div>`;
+    }
+
+    function onTarafSerapSettingChange() {
+      const getVal = id => {
+        const el = document.getElementById(id);
+        return el ? el.value : '';
+      };
+
+      tarafSerapUiState.jenisAsesmen = getVal('tsInputJudul');
+      tarafSerapUiState.semester = getVal('tsInputSemester');
+      tarafSerapUiState.tahunAjaran = getVal('tsInputTahunAjaran');
+      tarafSerapUiState.kotaTanggal = getVal('tsInputKotaTanggal');
+      tarafSerapUiState.namaKepsek = getVal('tsInputNamaKepsek');
+      tarafSerapUiState.nipKepsek = getVal('tsInputNipKepsek');
+      tarafSerapUiState.jabatanGuru = getVal('tsInputJabatanGuru');
+      tarafSerapUiState.namaGuru = getVal('tsInputNamaGuru');
+      tarafSerapUiState.nipGuru = getVal('tsInputNipGuru');
+
+      const setTxt = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      const taClean = String(tarafSerapUiState.tahunAjaran || '')
+        .replace(/^tahun\s*ajaran\s*/i, '')
+        .trim()
+        .toUpperCase();
+
+      setTxt('tsViewJudul', String(tarafSerapUiState.jenisAsesmen || '').toUpperCase());
+      setTxt('tsViewSemester', String(tarafSerapUiState.semester || '').toUpperCase());
+      setTxt('tsViewTahunAjaran', 'TAHUN AJARAN ' + taClean);
+      setTxt('tsViewKotaTanggal', tarafSerapUiState.kotaTanggal);
+      setTxt('tsViewNamaKepsek', tarafSerapUiState.namaKepsek);
+      setTxt('tsViewNipKepsek', tarafSerapUiState.nipKepsek);
+      setTxt('tsViewJabatanGuru', tarafSerapUiState.jabatanGuru);
+      setTxt('tsViewNamaGuru', tarafSerapUiState.namaGuru);
+      setTxt('tsViewNipGuru', tarafSerapUiState.nipGuru);
+    }
+
+    function renderTabTarafSerap() {
+      const container = document.getElementById('proctorContentContainer');
+      if (!container) return;
+
+      // Pastikan data Nilai Olahan / Jadi sudah dimuat dari server
+      if (!rekapUiState.loaded && !rekapUiState.loading) {
+        muatDataRekapNilaiOlahan(false);
+        return;
+      }
+
+      if (rekapUiState.loading && !rekapUiState.loaded) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center; padding:42px 24px;">
+            <div class="refresh-spinner-ring"></div>
+            <div style="font-weight:800; color:var(--primary-dark); font-size:1rem;">Memuat Data Nilai Olahan untuk Laporan Taraf Serap...</div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">Mengambil rekap nilai akhir lintas mata pelajaran secara otomatis.</div>
+          </div>`;
+        return;
+      }
+
+      initDefaultTarafSerapConfig();
+      const dokumenHtml = buildHtmlDokumenTarafSerap(false);
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="taraf-serap-control-card no-print">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; border-bottom:1px dashed #cbd5e1;">
+              <div>
+                <h3 style="margin:0 0 2px; color:var(--primary-dark); font-size:1.05rem;">📊 Laporan Pencapaian &amp; Daya Serap (Taraf Serap)</h3>
+                <div style="font-size:0.8rem; color:var(--muted);">
+                  Dihitung otomatis dari <strong>Nilai Olahan / Jadi</strong> modul Rekapitulasi Nilai (KKTP: <strong>${rekapUiState.kktp}</strong>).
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm"
+                  ${rekapUiState.loading ? 'disabled' : ''} onclick="muatDataRekapNilaiOlahan(true)">
+                  ${rekapUiState.loading ? '⏳ Memuat...' : '🔄 Segarkan Nilai Olahan'}
+                </button>
+                <button type="button" class="btn btn-success btn-sm" onclick="unduhExcelTarafSerap()">
+                  📥 Unduh Excel Taraf Serap
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="cetakTarafSerap()">
+                  🖨 Cetak Taraf Serap (PDF / Print)
+                </button>
+              </div>
+            </div>
+
+            <div class="taraf-serap-form-grid">
+              <div class="form-group">
+                <label for="tsInputJudul">Jenis Asesmen / Judul</label>
+                <input type="text" id="tsInputJudul" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.jenisAsesmen)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputSemester">Semester</label>
+                <select id="tsInputSemester" class="form-control" onchange="onTarafSerapSettingChange()">
+                  <option value="SEMESTER GASAL" ${tarafSerapUiState.semester === 'SEMESTER GASAL' ? 'selected' : ''}>SEMESTER GASAL</option>
+                  <option value="SEMESTER GENAP" ${tarafSerapUiState.semester === 'SEMESTER GENAP' ? 'selected' : ''}>SEMESTER GENAP</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="tsInputTahunAjaran">Tahun Ajaran</label>
+                <input type="text" id="tsInputTahunAjaran" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.tahunAjaran)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputKotaTanggal">Kota &amp; Tanggal Cetak</label>
+                <input type="text" id="tsInputKotaTanggal" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.kotaTanggal)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputNamaKepsek">Nama Kepala Sekolah</label>
+                <input type="text" id="tsInputNamaKepsek" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.namaKepsek)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputNipKepsek">NIP Kepala Sekolah</label>
+                <input type="text" id="tsInputNipKepsek" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.nipKepsek)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputJabatanGuru">Jabatan Guru Kelas</label>
+                <input type="text" id="tsInputJabatanGuru" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.jabatanGuru)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputNamaGuru">Nama Guru Kelas</label>
+                <input type="text" id="tsInputNamaGuru" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.namaGuru)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+              <div class="form-group">
+                <label for="tsInputNipGuru">NIP Guru Kelas</label>
+                <input type="text" id="tsInputNipGuru" class="form-control"
+                  value="${escapeHtml(tarafSerapUiState.nipGuru)}"
+                  oninput="onTarafSerapSettingChange()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="taraf-serap-sheet-wrap" id="tarafSerapPreviewWrap">
+            ${dokumenHtml}
+          </div>
+        </div>`;
+    }
+
+    function cetakTarafSerap() {
+      onTarafSerapSettingChange();
+      const printBox = document.getElementById('printOnlyContainer');
+      if (!printBox) return;
+
+      // Suntikkan aturan kertas A4 Landscape khusus cetak Taraf Serap agar 18 kolom muat 1 lembar
+      let pageStyleEl = document.getElementById('dynamicTarafSerapPageStyle');
+      if (!pageStyleEl) {
+        pageStyleEl = document.createElement('style');
+        pageStyleEl.id = 'dynamicTarafSerapPageStyle';
+        document.head.appendChild(pageStyleEl);
+      }
+      pageStyleEl.textContent = '@media print { @page { size: A4 landscape; margin: 8mm 9mm; } }';
+
+      document.body.classList.add('printing-taraf-serap');
+      printBox.innerHTML = buildHtmlDokumenTarafSerap(false);
+
+      const cleanupAfterPrint = () => {
+        document.body.classList.remove('printing-taraf-serap');
+        printBox.innerHTML = '';
+        if (pageStyleEl && pageStyleEl.parentNode) {
+          pageStyleEl.parentNode.removeChild(pageStyleEl);
+        }
+        window.removeEventListener('afterprint', cleanupAfterPrint);
+      };
+
+      window.addEventListener('afterprint', cleanupAfterPrint);
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanupAfterPrint, 1200);
+      }, 120);
+    }
+
+    function unduhExcelTarafSerap() {
+      onTarafSerapSettingChange();
+      const bodyTableHtml = buildHtmlDokumenTarafSerap(true);
+
+      const excelDocHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <!--[if gte mso 9]>
+          <xml>
+            <x:ExcelWorkbook>
+              <x:ExcelWorksheets>
+                <x:ExcelWorksheet>
+                  <x:Name>Taraf Serap</x:Name>
+                  <x:WorksheetOptions>
+                    <x:Print>
+                      <x:ValidPrinterInfo/>
+                      <x:PaperSizeIndex>9</x:PaperSizeIndex>
+                      <x:HorizontalResolution>600</x:HorizontalResolution>
+                      <x:VerticalResolution>600</x:VerticalResolution>
+                    </x:Print>
+                    <x:PageSetup>
+                      <x:Layout x:Orientation="Landscape"/>
+                    </x:PageSetup>
+                  </x:WorksheetOptions>
+                </x:ExcelWorksheet>
+              </x:ExcelWorksheets>
+            </x:ExcelWorkbook>
+          </xml>
+          <![endif]-->
+          <style>
+            body { font-family: Arial, sans-serif; color: #000000; }
+            .ts-table { border-collapse: collapse; width: 100%; font-size: 10pt; }
+            .ts-table th, .ts-table td { border: 1px solid #000000; padding: 4px 5px; text-align: center; vertical-align: middle; }
+            .ts-table thead th { background-color: #e2e8f0; font-weight: bold; }
+            .ts-row-rata td { background-color: #f1f5f9; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          ${bodyTableHtml}
+        </body>
+        </html>`;
+
+      const blob = new Blob(['\ufeff', excelDocHtml], {
+        type: 'application/vnd.ms-excel;charset=utf-8'
+      });
+
+      const safePart = str => String(str || '')
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+      const fileName = [
+        'Taraf_Serap',
+        safePart(tarafSerapUiState.jenisAsesmen || 'Asesmen'),
+        safePart(tarafSerapUiState.semester || 'Semester'),
+        safePart(tarafSerapUiState.tahunAjaran || '2026_2027')
+      ].filter(Boolean).join('_') + '.xls';
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderTabTarafSerapPlaceholder() {
+      renderTabTarafSerap();
     }
 
     function renderProctorActiveTab() {
@@ -6293,7 +8109,7 @@
       else if (tab === 'analisis') renderTabAnalisis();
       else if (tab === 'tindaklanjut') renderTabTindakLanjut();
       else if (tab === 'peserta') renderTabPeserta();
-      else if (tab === 'rekapnilai') renderTabRekapNilaiPlaceholder();
+      else if (tab === 'rekapnilai') renderTabRekapNilai();
       else if (tab === 'tarafserap') renderTabTarafSerapPlaceholder();
       else if (tab === 'pengaturan') renderTabPengaturan();
     }
