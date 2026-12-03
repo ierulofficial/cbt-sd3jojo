@@ -3872,6 +3872,47 @@
     </div>
   </div>
 
+  <!-- MODAL HASIL AUDIT KUNCI JAWABAN & OCR DENGAN AI -->
+  <div id="modalAuditSoalAI" class="modal-backdrop">
+    <div class="modal-card" style="max-width:860px; width:96%; max-height:90vh; display:flex; flex-direction:column; text-align:left;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0; font-size:1.08rem;">🔍 Audit Kunci Jawaban &amp; Hasil OCR (Gemini AI)</h3>
+          <div id="auditModalSubtitle" style="font-size:0.82rem; color:var(--muted); margin-top:2px;">Memeriksa validitas kunci, redaksi OCR, dan kejelasan gambar soal</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn btn-danger btn-sm" id="btnStopAuditAI" style="display:none;" onclick="hentikanAuditSoalAI()">⏹ Hentikan</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="tutupModalAuditSoalAI()">✕ Tutup</button>
+        </div>
+      </div>
+
+      <div id="auditProgressWrap" style="display:none; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:11px 14px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.84rem; font-weight:700; color:#0369a1; margin-bottom:6px;">
+          <span id="auditProgressLabel">Menyiapkan antrean kloter audit AI...</span>
+          <span id="auditProgressPct">0%</span>
+        </div>
+        <div style="width:100%; height:8px; background:#e0f2fe; border-radius:999px; overflow:hidden;">
+          <div id="auditProgressBar" style="width:0%; height:100%; background:#0284c7; transition:width 0.25s ease;"></div>
+        </div>
+      </div>
+
+      <div id="auditSummaryToolbar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+        <div id="auditStatsBadges" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnFilterAuditSemua" onclick="setFilterAuditSoal('SEMUA')">Semua</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnFilterAuditPerluCek" onclick="setFilterAuditSoal('PERLU_CEK')">🟠 Perlu Ditinjau</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnFilterAuditValid" onclick="setFilterAuditSoal('VALID')">🟢 Sesuai / Valid</button>
+        </div>
+      </div>
+
+      <div id="auditResultsContainer" style="overflow-y:auto; flex:1; padding-right:4px; display:flex; flex-direction:column; gap:10px;"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px; margin-top:12px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="tutupModalAuditSoalAI()">Selesai &amp; Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL 5: FORM TAMBAH / UBAH PESERTA (PROKTOR) -->
   <div class="modal-backdrop" id="modalFormMurid">
     <div class="modal-card">
@@ -8641,7 +8682,7 @@
             <td>${statusBadge}</td>
             <td style="white-space:nowrap;">
               <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalEditJadwal(${j.rowIndex})">✎ Ubah</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="hapusJadwalKonfirmasi(${j.rowIndex}, '${escapeHtml(j.mapel)}')">🗑</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="hapusJadwalKonfirmasi(${j.rowIndex}, '${escapeJsAttr(j.mapel)}')">🗑</button>
             </td>
           </tr>`;
       }).join('');
@@ -8662,9 +8703,9 @@
             <td>${jmlSoal} Butir</td>
             <td><span class="badge ${m.status === 'AKTIF' ? 'badge-info' : 'badge-offline'}">${escapeHtml(m.status)}</span></td>
             <td style="white-space:nowrap;">
-              <button type="button" class="btn btn-success btn-sm" onclick="aktifkanMapelOverrideDariDaftar('${escapeHtml(m.nama)}')" title="Aktifkan mapel ini sekarang (Override)">🎯 Aktifkan</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="aktifkanMapelOverrideDariDaftar('${escapeJsAttr(m.nama)}')" title="Aktifkan mapel ini sekarang (Override)">🎯 Aktifkan</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalEditMapel(${m.rowIndex})">✎</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="hapusMapelKonfirmasi(${m.rowIndex}, '${escapeHtml(m.nama)}')">🗑</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="hapusMapelKonfirmasi(${m.rowIndex}, '${escapeJsAttr(m.nama)}')">🗑</button>
             </td>
           </tr>`;
       }).join('');
@@ -8993,14 +9034,21 @@
         const badgeOpsiImg = hasOpsiBergambar
           ? ' <span class="badge badge-abk" style="margin-left:4px; font-size:0.7rem;">🖼️ Item Bergambar</span>'
           : '';
+        const lastAudit = (auditSoalState && auditSoalState.resultsByRow) ? auditSoalState.resultsByRow[s.rowIndex] : null;
+        const badgeAuditRow = lastAudit
+          ? (lastAudit.status === 'VALID'
+            ? ' <span class="badge badge-online" style="margin-left:4px; font-size:0.7rem;" title="Hasil Audit AI: Sesuai / Valid">🟢 Valid AI</span>'
+            : ' <span class="badge badge-abk" style="margin-left:4px; font-size:0.7rem; cursor:pointer;" onclick="bukaModalAuditSoalAI()" title="Klik untuk melihat catatan audit AI">🟠 Perlu Cek AI</span>')
+          : '';
         return `
           <tr>
             <td><strong>${s.no}</strong></td>
             <td><span class="badge badge-info">${escapeHtml(s.jenis)}</span></td>
-            <td>${renderKontenOpsi(ringkasanPotong, 'Soal No. ' + s.no)}${badgeOpsiImg}</td>
+            <td>${renderKontenOpsi(ringkasanPotong, 'Soal No. ' + s.no)}${badgeOpsiImg}${badgeAuditRow}</td>
             <td><strong>${renderKontenOpsi(s.kunci || s.kataKunciUraian || '-', 'Kunci Soal No. ' + s.no)}</strong></td>
             <td>${s.skorMaks}</td>
             <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" style="border-color:#0284c7; color:#0369a1; padding:5px 8px;" onclick="mulaiAuditSatuSoalAI(${s.rowIndex})" title="Cek Kunci Jawaban & Hasil OCR Soal Ini dengan AI">🔍 Cek</button>
               <button type="button" class="btn btn-outline btn-sm" style="border-color:var(--primary); color:var(--primary);" onclick="bukaPratinjauSatuSoal(${s.rowIndex})" title="Pratinjau tampilan soal ini di layar siswa">👁 Pratinjau</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="bukaModalEditSoal(${s.rowIndex})">✎ Ubah</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="hapusSoalKonfirmasi(${s.rowIndex}, ${s.no})">🗑</button>
@@ -9016,6 +9064,7 @@
               <div style="font-size:0.82rem; color:var(--muted);">Total: <strong>${soalMapel.length}</strong> butir soal tersimpan</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" style="border-color:#0284c7; color:#0369a1; background:#f0f9ff; font-weight:700;" onclick="mulaiAuditSemuaSoalAI()" ${soalMapel.length === 0 ? 'disabled' : ''}>🔍 Cek Kunci &amp; Soal (AI)</button>
               <button type="button" class="btn btn-warning btn-sm" onclick="bukaPratinjauSemuaSoal()" ${soalMapel.length === 0 ? 'disabled' : ''}>👁 Pratinjau Semua Soal</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalTambahSoal()">+ Tambah Butir Soal</button>
               <button type="button" class="btn btn-success btn-sm" onclick="bukaModalBatchSoal()">📥 Unggah Batch (Form)</button>
@@ -9031,7 +9080,7 @@
                   <th>Pertanyaan</th>
                   <th>Kunci / Kata Kunci</th>
                   <th style="width:70px;">Skor</th>
-                  <th style="width:215px;">Aksi</th>
+                  <th style="width:270px;">Aksi</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml || '<tr><td colspan="6" style="text-align:center;">Belum ada butir soal untuk mata pelajaran ini.</td></tr>'}</tbody>
@@ -9062,7 +9111,7 @@
         kunci: String(raw.kunci || '').trim(),
         kataKunciUraian: String(raw.kataKunciUraian || '').trim(),
         skorMaks: Number(raw.skorMaks || 0),
-        gambarUrl: raw.gambarUrl || '',
+        gambarUrl: raw.linkGambar || raw.gambarUrl || '',
         opsi: [],
         jodohPremis: [],
         jodohPilihan: []
@@ -10290,6 +10339,344 @@
     }
 
     // ---------------------------------------------------------
+    // AUDIT KUNCI JAWABAN & HASIL OCR DENGAN AI (BATCH 5 SOAL)
+    // ---------------------------------------------------------
+    let auditSoalState = {
+      isRunning: false,
+      cancelRequested: false,
+      mapel: '',
+      totalSoal: 0,
+      processedCount: 0,
+      currentLabel: '',
+      filterStatus: 'SEMUA',
+      results: [],
+      resultsByRow: {},
+      errorMessage: ''
+    };
+
+    function bukaModalAuditSoalAI() {
+      const modal = document.getElementById('modalAuditSoalAI');
+      if (modal) modal.classList.add('open');
+      renderModalAuditSoalAI();
+    }
+
+    function tutupModalAuditSoalAI() {
+      if (auditSoalState.isRunning) {
+        auditSoalState.cancelRequested = true;
+        auditSoalState.isRunning = false;
+      }
+      const modal = document.getElementById('modalAuditSoalAI');
+      if (modal) modal.classList.remove('open');
+      if (proctorState.activeTab === 'soal') {
+        renderTabSoal();
+      }
+    }
+
+    function hentikanAuditSoalAI() {
+      auditSoalState.cancelRequested = true;
+      auditSoalState.isRunning = false;
+      auditSoalState.currentLabel = 'Proses audit dihentikan oleh guru.';
+      renderModalAuditSoalAI();
+    }
+
+    function setFilterAuditSoal(statusFilter) {
+      auditSoalState.filterStatus = statusFilter || 'SEMUA';
+      renderModalAuditSoalAI();
+    }
+
+    function mulaiAuditSemuaSoalAI() {
+      if (!proctorState.data || !Array.isArray(proctorState.data.soalList)) return;
+      const mapel = proctorState.selectedMapel;
+      const soalMapel = proctorState.data.soalList
+        .filter(s => s.mapel === mapel)
+        .sort((a, b) => a.no - b.no);
+
+      if (soalMapel.length === 0) {
+        bukaDialogCbt({
+          type: 'warning',
+          title: 'Belum Ada Soal',
+          message: 'Tidak ada butir soal pada mata pelajaran ' + (mapel || '-') + ' untuk diaudit.',
+          confirmText: 'Tutup'
+        });
+        return;
+      }
+
+      jalankanAntreanAuditBatchAI(soalMapel, mapel);
+    }
+
+    function mulaiAuditSatuSoalAI(rowIndex) {
+      if (!proctorState.data || !Array.isArray(proctorState.data.soalList)) return;
+      const item = proctorState.data.soalList.find(s => s.rowIndex === rowIndex);
+      if (!item) return;
+      jalankanAntreanAuditBatchAI([item], item.mapel || proctorState.selectedMapel);
+    }
+
+    function jalankanAntreanAuditBatchAI(targetSoalList, mapelName) {
+      if (auditSoalState.isRunning) return;
+
+      if (typeof google === 'undefined' || !google.script) {
+        bukaDialogCbt({
+          type: 'error',
+          title: 'Server Tidak Terhubung',
+          message: 'Fitur audit soal Gemini AI hanya dapat dijalankan pada Web App Google Apps Script.',
+          confirmText: 'Tutup'
+        });
+        return;
+      }
+
+      const isSingleItem = targetSoalList.length === 1;
+      const existingResults = isSingleItem
+        ? auditSoalState.results.filter(r => r.rowIndex !== targetSoalList[0].rowIndex)
+        : [];
+      const existingByRow = isSingleItem ? Object.assign({}, auditSoalState.resultsByRow) : {};
+
+      auditSoalState = {
+        isRunning: true,
+        cancelRequested: false,
+        mapel: mapelName || '',
+        totalSoal: targetSoalList.length,
+        processedCount: 0,
+        currentLabel: 'Menyiapkan pengiriman kloter pertama...',
+        filterStatus: 'SEMUA',
+        results: existingResults,
+        resultsByRow: existingByRow,
+        errorMessage: ''
+      };
+
+      bukaModalAuditSoalAI();
+
+      const BATCH_SIZE = 5;
+      const batches = [];
+      for (let i = 0; i < targetSoalList.length; i += BATCH_SIZE) {
+        batches.push(targetSoalList.slice(i, i + BATCH_SIZE));
+      }
+
+      let batchIdx = 0;
+
+      const prosesKloterBerikutnya = () => {
+        if (auditSoalState.cancelRequested) {
+          auditSoalState.isRunning = false;
+          renderModalAuditSoalAI();
+          return;
+        }
+
+        if (batchIdx >= batches.length) {
+          auditSoalState.isRunning = false;
+          auditSoalState.currentLabel = 'Audit selesai (' + auditSoalState.processedCount + ' dari ' + auditSoalState.totalSoal + ' soal diperiksa).';
+          renderModalAuditSoalAI();
+          return;
+        }
+
+        const currentBatch = batches[batchIdx];
+        const noAwal = currentBatch[0].no;
+        const noAkhir = currentBatch[currentBatch.length - 1].no;
+        const urutanAwal = (batchIdx * BATCH_SIZE) + 1;
+        const urutanAkhir = urutanAwal + currentBatch.length - 1;
+
+        auditSoalState.currentLabel = currentBatch.length === 1
+          ? ('Menganalisis soal ke-' + urutanAwal + ' (No. ' + noAwal + ') dari ' + auditSoalState.totalSoal + ' soal...')
+          : ('Menganalisis soal ' + urutanAwal + '–' + urutanAkhir + ' (No. ' + noAwal + '–' + noAkhir + ') dari ' + auditSoalState.totalSoal + ' soal...');
+        renderModalAuditSoalAI();
+
+        const payloadBatch = currentBatch.map(s => ({
+          noSoal: String(s.no),
+          jenis: s.jenis,
+          stimulus: s.stimulus || '',
+          pertanyaan: s.pertanyaan || '',
+          opsiA: s.opsiA || '',
+          opsiB: s.opsiB || '',
+          opsiC: s.opsiC || '',
+          opsiD: s.opsiD || '',
+          opsiE: s.opsiE || '',
+          kunci: s.kunci || '',
+          kataKunciUraian: s.kataKunciUraian || '',
+          linkGambar: s.linkGambar || s.gambarUrl || ''
+        }));
+
+        google.script.run
+          .withSuccessHandler(res => {
+            if (auditSoalState.cancelRequested) {
+              auditSoalState.isRunning = false;
+              renderModalAuditSoalAI();
+              return;
+            }
+
+            if (!res || !res.success) {
+              auditSoalState.isRunning = false;
+              auditSoalState.errorMessage = (res && res.message) || 'Terjadi kesalahan saat mengaudit soal dengan Gemini AI.';
+              renderModalAuditSoalAI();
+              return;
+            }
+
+            const resArr = Array.isArray(res.hasil) ? res.hasil : [];
+            const resByNo = {};
+            resArr.forEach(item => {
+              resByNo[String(item.noSoal || '').trim()] = item;
+            });
+
+            currentBatch.forEach((s, idx) => {
+              const aiItem = resByNo[String(s.no)] || resArr[idx] || {};
+              const record = {
+                rowIndex: s.rowIndex,
+                no: s.no,
+                jenis: s.jenis,
+                pertanyaan: s.pertanyaan || '',
+                kunciTersimpan: s.kunci || s.kataKunciUraian || '-',
+                hasGambar: Boolean(s.linkGambar || s.gambarUrl),
+                status: String(aiItem.status || 'PERLU_CEK').toUpperCase() === 'VALID' ? 'VALID' : 'PERLU_CEK',
+                kunciSaran: String(aiItem.kunciSaran || s.kunci || s.kataKunciUraian || '-').trim(),
+                catatanAudit: String(aiItem.catatanAudit || 'Tidak ada catatan.').trim()
+              };
+
+              auditSoalState.resultsByRow[s.rowIndex] = record;
+              const existIdx = auditSoalState.results.findIndex(x => x.rowIndex === s.rowIndex);
+              if (existIdx >= 0) auditSoalState.results[existIdx] = record;
+              else auditSoalState.results.push(record);
+            });
+
+            auditSoalState.results.sort((a, b) => Number(a.no) - Number(b.no));
+            auditSoalState.processedCount += currentBatch.length;
+            batchIdx++;
+            prosesKloterBerikutnya();
+          })
+          .withFailureHandler(err => {
+            auditSoalState.isRunning = false;
+            auditSoalState.errorMessage = 'Gangguan koneksi server: ' + err.message;
+            renderModalAuditSoalAI();
+          })
+          .auditKunciSoalAI(payloadBatch);
+      };
+
+      prosesKloterBerikutnya();
+    }
+
+    function renderModalAuditSoalAI() {
+      const subEl = document.getElementById('auditModalSubtitle');
+      const progWrap = document.getElementById('auditProgressWrap');
+      const progLabel = document.getElementById('auditProgressLabel');
+      const progPct = document.getElementById('auditProgressPct');
+      const progBar = document.getElementById('auditProgressBar');
+      const btnStop = document.getElementById('btnStopAuditAI');
+      const statsEl = document.getElementById('auditStatsBadges');
+      const listEl = document.getElementById('auditResultsContainer');
+
+      if (!listEl) return;
+
+      if (subEl) {
+        subEl.textContent = 'Mata Pelajaran: ' + (auditSoalState.mapel || '-') +
+          ' • Batch otomatis 5 soal/kloter (Cek Kunci, Redaksi OCR & Gambar Drive)';
+      }
+
+      const pct = auditSoalState.totalSoal > 0
+        ? Math.min(100, Math.round((auditSoalState.processedCount / auditSoalState.totalSoal) * 100))
+        : 0;
+
+      if (progWrap) {
+        progWrap.style.display = (auditSoalState.isRunning || auditSoalState.processedCount > 0) ? 'block' : 'none';
+      }
+      if (progLabel) progLabel.textContent = auditSoalState.currentLabel || 'Menyiapkan audit...';
+      if (progPct) progPct.textContent = pct + '%';
+      if (progBar) progBar.style.width = pct + '%';
+      if (btnStop) btnStop.style.display = auditSoalState.isRunning ? 'inline-flex' : 'none';
+
+      const allResults = auditSoalState.results || [];
+      const countValid = allResults.filter(r => r.status === 'VALID').length;
+      const countPerluCek = allResults.filter(r => r.status !== 'VALID').length;
+
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="badge badge-info">Diperiksa: ${allResults.length} / ${auditSoalState.totalSoal}</span>
+          <span class="badge badge-online">🟢 Sesuai / Valid: ${countValid}</span>
+          <span class="badge badge-abk">🟠 Perlu Ditinjau: ${countPerluCek}</span>
+        `;
+      }
+
+      const fStatus = auditSoalState.filterStatus || 'SEMUA';
+      ['Semua', 'PerluCek', 'Valid'].forEach(key => {
+        const btn = document.getElementById('btnFilterAudit' + key);
+        if (!btn) return;
+        const active = (key === 'Semua' && fStatus === 'SEMUA') ||
+          (key === 'PerluCek' && fStatus === 'PERLU_CEK') ||
+          (key === 'Valid' && fStatus === 'VALID');
+        btn.style.background = active ? '#e0f2fe' : '';
+        btn.style.borderColor = active ? '#0284c7' : '';
+        btn.style.fontWeight = active ? '800' : '600';
+      });
+
+      let htmlChunks = [];
+
+      if (auditSoalState.errorMessage) {
+        htmlChunks.push(`
+          <div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:12px 14px; font-size:0.86rem;">
+            <strong>⚠️ Proses Audit Berhenti:</strong> ${escapeHtml(auditSoalState.errorMessage)}
+          </div>`);
+      }
+
+      const filtered = allResults.filter(item => {
+        if (fStatus === 'VALID') return item.status === 'VALID';
+        if (fStatus === 'PERLU_CEK') return item.status !== 'VALID';
+        return true;
+      });
+
+      if (filtered.length === 0 && !auditSoalState.errorMessage) {
+        htmlChunks.push(`
+          <div style="text-align:center; padding:28px 16px; color:var(--muted); font-size:0.88rem;">
+            ${auditSoalState.isRunning
+              ? '⏳ Sedang menunggu hasil analisis kloter pertama dari Gemini AI...'
+              : 'Tidak ada butir soal pada kategori filter ini.'}
+          </div>`);
+      } else {
+        filtered.forEach(item => {
+          const isValid = item.status === 'VALID';
+          const cardBg = isValid ? '#f0fdf4' : '#fffbeb';
+          const cardBorder = isValid ? '#86efac' : '#fcd34d';
+          const statusBadge = isValid
+            ? '<span class="badge badge-online">🟢 Sesuai / Valid</span>'
+            : '<span class="badge badge-abk">🟠 Perlu Ditinjau</span>';
+
+          const ringkasanTeks = item.pertanyaan.slice(0, 140) + (item.pertanyaan.length > 140 ? '...' : '');
+
+          htmlChunks.push(`
+            <div style="background:${cardBg}; border:1.5px solid ${cardBorder}; border-radius:11px; padding:12px 14px;">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="soal-no-badge" style="font-size:0.8rem; padding:3px 9px;">Soal No. ${item.no}</span>
+                  <span class="soal-type-tag">${escapeHtml(item.jenis)}</span>
+                  ${item.hasGambar ? '<span class="badge badge-info" style="font-size:0.72rem;">🖼️ Ada Gambar</span>' : ''}
+                  ${statusBadge}
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px; font-size:0.78rem;" onclick="mulaiAuditSatuSoalAI(${item.rowIndex})" ${auditSoalState.isRunning ? 'disabled' : ''}>🔄 Cek Ulang</button>
+                  <button type="button" class="btn btn-primary btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="editSoalDariHasilAudit(${item.rowIndex})">✎ Edit Soal Ini</button>
+                </div>
+              </div>
+
+              <div style="font-size:0.85rem; color:#1e293b; font-weight:600; margin-bottom:6px;">
+                ${escapeHtml(ringkasanTeks || '(Teks pertanyaan kosong)')}
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:0.82rem; margin-bottom:6px; background:rgba(255,255,255,0.75); padding:6px 10px; border-radius:7px;">
+                <div><strong>Kunci Tersimpan:</strong> <code>${escapeHtml(item.kunciTersimpan)}</code></div>
+                <div><strong>Saran Kunci AI:</strong> <code style="color:${isValid ? '#166534' : '#b45309'}; font-weight:800;">${escapeHtml(item.kunciSaran)}</code></div>
+              </div>
+
+              <div style="font-size:0.84rem; color:#334155; line-height:1.45;">
+                <strong>Catatan Temuan AI:</strong> ${escapeHtml(item.catatanAudit)}
+              </div>
+            </div>`);
+        });
+      }
+
+      listEl.innerHTML = htmlChunks.join('');
+    }
+
+    function editSoalDariHasilAudit(rowIndex) {
+      const modal = document.getElementById('modalAuditSoalAI');
+      if (modal) modal.classList.remove('open');
+      bukaModalEditSoal(rowIndex);
+    }
+
+    // ---------------------------------------------------------
     // TAB 3: LEMBAR JAWAB MURID (LJM) & EKSPOR PDF (DENGAN / TANPA KUNCI)
     // ---------------------------------------------------------
     function bukaLjmMurid(noAbsen) {
@@ -10428,6 +10815,7 @@
                 ${badgeStatus}
               </div>
               ${s.stimulus ? `<div style="font-size:0.84rem; color:#475569; margin-bottom:4px;">${formatPecahanMatematika(s.stimulus)}</div>` : ''}
+              ${(s.linkGambar || s.gambarUrl) ? `<div style="margin:6px 0;"><img src="${escapeHtml(konversiUrlPreviewGambar(s.linkGambar || s.gambarUrl))}" alt="Gambar Soal No. ${s.no}" style="max-width:260px; max-height:180px; border-radius:8px; border:1px solid #cbd5e1; cursor:zoom-in;" onclick="bukaZoomGambarOpsi(this.src, 'Gambar Soal No. ${s.no}')" /></div>` : ''}
               <div style="font-weight:600; margin-bottom:4px;">${formatPecahanMatematika(s.pertanyaan)}</div>
               ${opsiDetail}
               <div style="margin-top:6px; font-size:0.88rem;">
@@ -10566,6 +10954,9 @@
               </div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+              <button type="button" class="btn btn-success btn-sm" onclick="jalankanKalkulasiUlangSemua()" ${hasilSelesai.length === 0 ? 'disabled' : ''}>
+                🔄 Kalkulasi &amp; Koreksi Ulang Semua (Pasca Ubah Kunci)
+              </button>
               <button type="button" class="btn btn-warning btn-sm" onclick="jalankanProsesUlangAI()">
                 🤖 Koreksi Ulang Semua Isian/Uraian dengan AI${jmlBelumTerkoreksiAi > 0 ? ' (' + jmlBelumTerkoreksiAi + ' Belum Terkoreksi)' : ''}
               </button>
@@ -10654,6 +11045,73 @@
               });
             })
             .prosesUlangPendingAI({ mapel: mapel });
+        }
+      });
+    }
+
+    function jalankanKalkulasiUlangSemua() {
+      const d = proctorState.data;
+      const mapel = proctorState.selectedMapel;
+      const hasilSelesai = d.hasilList.filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+
+      if (hasilSelesai.length === 0) {
+        bukaDialogCbt({
+          type: 'warning',
+          title: 'Belum Ada Data Peserta',
+          message: 'Belum ada peserta yang menyelesaikan ujian pada mata pelajaran ' + (mapel || '-') + '.',
+          confirmText: 'Mengerti'
+        });
+        return;
+      }
+
+      bukaDialogCbt({
+        type: 'warning',
+        title: 'Kalkulasi & Koreksi Ulang Semua Hasil?',
+        message: 'Seluruh skor obyektif (PG, MCMA, BS, JODOH) dan koreksi AI (Isian/Uraian) untuk semua ' + hasilSelesai.length + ' peserta pada mapel ' + mapel + ' akan dihitung ulang menyesuaikan kunci jawaban & bobot terbaru di Bank Soal. Nilai "Uraian Guru" yang sudah dikoreksi manual tetap dilindungi.',
+        cancelText: 'Batal',
+        confirmText: 'Ya, Kalkulasi & Koreksi Ulang',
+        onConfirm: () => {
+          const overlay = document.getElementById('refreshLoadingOverlay');
+          const titleTxt = document.getElementById('refreshLoadingTitle');
+          const statusTxt = document.getElementById('refreshLoadingText');
+          if (titleTxt) titleTxt.textContent = 'Mengkalkulasi & Mengoreksi Ulang Semua Hasil';
+          if (statusTxt) statusTxt.textContent = 'Menghitung ulang skor obyektif dan koreksi AI untuk ' + hasilSelesai.length + ' peserta mapel ' + mapel + '...';
+          if (overlay) overlay.classList.add('open');
+
+          google.script.run
+            .withSuccessHandler(res => {
+              if (overlay) overlay.classList.remove('open');
+              muatDataProktor(false);
+
+              if (res && res.success) {
+                bukaDialogCbt({
+                  type: 'success',
+                  title: 'Kalkulasi & Koreksi Ulang Selesai',
+                  message: 'Berhasil mengkalkulasi ulang ' + (res.processed || 0) + ' dari ' + (res.totalSiswa || hasilSelesai.length) + ' peserta pada mapel ' + mapel + ' sesuai kunci jawaban terbaru.',
+                  confirmText: 'OK'
+                });
+              } else {
+                const infoProgres = (res && res.processed)
+                  ? (' (' + res.processed + ' dari ' + (res.totalSiswa || hasilSelesai.length) + ' peserta telah diperbarui sebelum terhenti).')
+                  : '';
+                bukaDialogCbt({
+                  type: 'error',
+                  title: 'Kalkulasi Ulang Sebagian / Tertunda',
+                  message: ((res && res.message) || 'Terjadi kendala saat mengkalkulasi ulang hasil.') + infoProgres,
+                  confirmText: 'Tutup'
+                });
+              }
+            })
+            .withFailureHandler(err => {
+              if (overlay) overlay.classList.remove('open');
+              bukaDialogCbt({
+                type: 'error',
+                title: 'Gangguan Server',
+                message: err.message,
+                confirmText: 'Tutup'
+              });
+            })
+            .recalculateSemuaHasil({ mapel: mapel });
         }
       });
     }
@@ -11115,7 +11573,7 @@
               <div style="font-size:0.82rem; color:var(--muted);">Total Peserta: <strong>${(d.muridList || []).length}</strong> murid</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="cetakKartuPeserta()">🖨️ Cetak Kartu Login</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="cetakKartuPesertaPdf()">🖨️ Cetak Kartu Login</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalTambahMurid()">+ Tambah Peserta</button>
             </div>
           </div>
