@@ -6930,12 +6930,13 @@
             <td>${escapeHtml(h.namaMurid)}</td>
             <td>${h.skorObyektif}</td>
             <td>${saranUraianInfo}</td>
-            <td>
-              <input type="number" step="1" min="0" ${totalMaksUraian > 0 ? 'max="' + totalMaksUraian + '"' : ''}
-                value="${h.skorUraianGuru !== '' ? Math.round(Number(h.skorUraianGuru)) : ''}" placeholder="Auto AI"
-                style="width:76px; padding:5px 7px; border:1.5px solid ${statusKontrol === 'Dikoreksi Manual Guru' ? '#93c5fd' : '#cbd5e1'}; border-radius:7px; font-weight:700;"
-                onchange="simpanNilaiUraianLangsung(${h.rowIndex}, this.value, ${totalMaksUraian})" />
-            </td>
+            <td>${
+              totalMaksUraian === 0
+                ? '<span style="font-size:0.82rem; color:var(--muted);">—</span>'
+                : (h.skorUraianGuru !== '' && h.skorUraianGuru !== null && !isNaN(Number(h.skorUraianGuru))
+                    ? `<span class="badge badge-guru-done" style="font-weight:700;">${Math.round(Number(h.skorUraianGuru))} / ${totalMaksUraian}</span>`
+                    : '<span style="font-size:0.82rem; color:var(--muted); font-style:italic;">Auto AI</span>')
+            }</td>
             <td><strong style="font-size:0.98rem;">${h.nilaiAkhir}</strong></td>
             <td>${badgeKontrol}${subKet}</td>
             <td class="no-print" style="white-space:nowrap;">
@@ -7117,23 +7118,7 @@
       });
     }
 
-    function simpanNilaiUraianLangsung(rowIndex, val, maxUraian) {
-      let cleanVal = '';
-      if (val !== '' && val !== null && !isNaN(Number(val))) {
-        let num = Math.round(Number(val));
-        if (num < 0) num = 0;
-        if (maxUraian > 0 && num > maxUraian) num = maxUraian;
-        cleanVal = num;
-      }
-
-      google.script.run
-        .withSuccessHandler(res => {
-          if (res && res.success) {
-            muatDataProktor(false);
-          }
-        })
-        .saveSkorUraianGuru({ rowIndex: rowIndex, skorUraian: cleanVal });
-    }
+    // Pengisian Uraian Guru dilakukan eksklusif melalui Modal Detail per butir soal
 
     // ---------------------------------------------------------
     // MODAL DETAIL & KOREKSI MANUAL GURU PER BUTIR ISIAN/URAIAN
@@ -7229,7 +7214,7 @@
                 <div class="form-group" style="margin-bottom:0;">
                   <label>Skor Koreksi Guru (Bulat 0 s.d. ${maksBulat}) *</label>
                   <input type="number" step="1" min="0" max="${maksBulat}" value="${nilaiInputGuru}"
-                    class="form-control input-skor-guru-butir"
+                    autocomplete="off" class="form-control input-skor-guru-butir"
                     oninput="updateLivePreviewDetailKoreksi()"
                     onchange="clampInputSkorGuruButir(this, ${maksBulat})" required />
                 </div>
