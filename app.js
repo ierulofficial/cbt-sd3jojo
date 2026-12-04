@@ -494,6 +494,10 @@
           let initialTab = 0;
           let recovered = false;
 
+          const remedialCtx = (res.remedialContext && res.remedialContext.isRemedial)
+            ? res.remedialContext
+            : null;
+
           if (res.recoveredDraft) {
             recovered = true;
             initialAns = res.recoveredDraft.jawaban || {};
@@ -501,6 +505,10 @@
             initialTab = Number(res.recoveredDraft.pindahTab || 0);
             const terpakaiSec = Number(res.recoveredDraft.durasiMenit || 0) * 60;
             initialSisa = Math.max(60, totalSec - terpakaiSec);
+          } else if (remedialCtx) {
+            // Sesi baru remedial wajib dimulai dalam keadaan jawaban kosong
+            initialAns = {};
+            initialFlags = {};
           }
 
           const jodohMap = {};
@@ -523,6 +531,7 @@
             phase: 'CONFIRM',
             student: res.student,
             exam: res.exam,
+            remedialContext: remedialCtx,
             answers: initialAns,
             flags: initialFlags,
             jodohShuffled: jodohMap,
@@ -611,6 +620,29 @@
       document.getElementById('examStudentName').textContent = appState.student.nama;
       document.getElementById('examMapelLabel').textContent = appState.exam.mapel;
       document.getElementById('badgeAbkExam').style.display = isAbk ? 'inline-flex' : 'none';
+
+      const remCtx = appState.remedialContext;
+      const isRemedial = Boolean(remCtx && remCtx.isRemedial);
+      let badgeRemEl = document.getElementById('badgeRemedialExam');
+      if (!badgeRemEl) {
+        const anchorBadge = document.getElementById('badgeAbkExam') || document.getElementById('examMapelLabel');
+        if (anchorBadge && anchorBadge.parentNode) {
+          badgeRemEl = document.createElement('span');
+          badgeRemEl.id = 'badgeRemedialExam';
+          anchorBadge.insertAdjacentElement('afterend', badgeRemEl);
+        }
+      }
+      if (badgeRemEl) {
+        if (isRemedial) {
+          const percobaanKe = Number(remCtx.percobaanKe || 1);
+          badgeRemEl.style.cssText = 'display:inline-flex; align-items:center; gap:5px; background:#fef3c7; color:#92400e; border:1.5px solid #f59e0b; padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; letter-spacing:0.3px; margin-left:6px;';
+          badgeRemEl.textContent = `MODE PERBAIKAN (REMIDIAL KE-${percobaanKe} DARI 3)`;
+        } else {
+          badgeRemEl.style.display = 'none';
+          badgeRemEl.textContent = '';
+        }
+      }
+
       sinkronkanTombolBacakanSiswa();
 
       if (needsFullscreenResumeOverlay && !isDocumentFullscreen()) {
@@ -1184,6 +1216,54 @@
         onJodoh: 'pilihJodoh',
         onTeks: 'isiTeks'
       });
+
+      // Sisipkan kotak jejak riwayat jawaban saat Mode Remedial aktif
+      const remCtx = appState.remedialContext;
+      if (remCtx && remCtx.isRemedial && remCtx.riwayatSoal) {
+        const hist = remCtx.riwayatSoal[s.no] || remCtx.riwayatSoal[String(s.no)];
+        if (hist) {
+          const isBenarPenuh = hist.statusTerakhir === 'BENAR' || hist.pernahBenarPenuh === true;
+          const isParsial = !isBenarPenuh && hist.statusTerakhir === 'PARSIAL';
+
+          const rawPrevText = isBenarPenuh
+            ? (hist.jawabanBenarAkumulatif || hist.jawabanTerakhir || '-')
+            : (hist.jawabanTerakhir || '-');
+
+          const formattedPrevHtml = (!rawPrevText || rawPrevText === '-')
+            ? '<em>(Tidak dijawab)</em>'
+            : `<span style="font-weight:800;">${renderKontenOpsi(rawPrevText, 'Jawaban Sebelumnya Soal No. ' + s.no)}</span>`;
+
+          let boxBg = '#fef2f2';
+          let boxBorder = '#fca5a5';
+          let boxColor = '#991b1b';
+          let msgHtml = `✖ Jawabanmu sebelumnya: ${formattedPrevHtml} (Belum Tepat). Silakan baca ulang soal dan pilih/tulis jawaban yang benar.`;
+
+          if (isBenarPenuh) {
+            boxBg = '#ecfdf5';
+            boxBorder = '#6ee7b7';
+            boxColor = '#065f46';
+            msgHtml = `✔ Jawabanmu sebelumnya: ${formattedPrevHtml} (Sudah Benar Penuh). Kamu bisa memilih/mengisi jawaban ini kembali.`;
+          } else if (isParsial) {
+            boxBg = '#fff7ed';
+            boxBorder = '#fdba74';
+            boxColor = '#9a3412';
+            msgHtml = `⚠ Jawabanmu sebelumnya: ${formattedPrevHtml} — Benar Sebagian (Poin Parsial). Periksa kembali dan lengkapi bagian yang masih kurang tepat.`;
+          }
+
+          const infoBoxHtml = `
+            <div class="remedial-history-box" style="margin:0 0 12px; padding:10px 14px; border-radius:10px; background:${boxBg}; border:1.5px solid ${boxBorder}; color:${boxColor}; font-size:0.86rem; line-height:1.5;">
+              ${msgHtml}
+            </div>`;
+
+          const pertanyaanEl = soalBodyEl.querySelector('.pertanyaan-text');
+          if (pertanyaanEl) {
+            pertanyaanEl.insertAdjacentHTML('beforebegin', infoBoxHtml);
+          } else {
+            soalBodyEl.insertAdjacentHTML('afterbegin', infoBoxHtml);
+          }
+        }
+      }
+
       renderMatematikaContainer(soalBodyEl);
     }
 
@@ -2672,7 +2752,7 @@
       loading: false,
       saving: false,
       syncingMurni: false,
-      modeAturan: 'MAX_BEST', // 'MAX_BEST' | 'CAP_KKTP'
+      modeAturan: 'MAX_BEST', // 'MAX_BEST' | 'CAP_KKTP' | 'MANUAL_GURU'
       viewMode: 'LENGKAP',    // 'LENGKAP' | 'RINGKAS'
       searchQuery: '',
       statusFilter: 'ALL',    // 'ALL' | 'REMEDIAL' | 'TUNTAS'
@@ -2681,25 +2761,50 @@
       kktp: 76,
       mapelList: [],
       baseRows: [],
-      perbaikanDraft: {}      // perbaikanDraft[noAbsen][mapelNama] = number | null
+      perbaikanDraft: {},     // perbaikanDraft[noAbsen][mapelNama] = number | null
+      manualJadiDraft: {}     // manualJadiDraft[noAbsen][mapelNama] = number | null
     };
+
+    function normalizeModeAturanFrontend(rawMode) {
+      const m = String(rawMode || 'MAX_BEST').trim().toUpperCase();
+      if (m === 'CAP_KKTP' || m === 'MAKS_KKTP') return 'CAP_KKTP';
+      if (m === 'MANUAL_GURU' || m === 'MANUAL') return 'MANUAL_GURU';
+      return 'MAX_BEST';
+    }
 
     function roundNilai1Desimal(val) {
       if (val === null || val === undefined || val === '' || isNaN(Number(val))) return null;
       return Math.round(Number(val) * 10) / 10;
     }
 
-    function hitungNilaiJadiFrontend(murni, perbaikan, modeAturan, kktp) {
+    function hitungNilaiJadiFrontend(murni, perbaikan, modeAturan, kktp, manualJadi) {
       const hasM = murni !== null && murni !== undefined && murni !== '' && !isNaN(Number(murni));
       const hasP = perbaikan !== null && perbaikan !== undefined && perbaikan !== '' && !isNaN(Number(perbaikan));
+      const hasManual = manualJadi !== null && manualJadi !== undefined && manualJadi !== '' && !isNaN(Number(manualJadi));
+
       const mVal = hasM ? roundNilai1Desimal(Number(murni)) : null;
       const pVal = hasP ? roundNilai1Desimal(Number(perbaikan)) : null;
+      const manualVal = hasManual ? roundNilai1Desimal(Number(manualJadi)) : null;
       const kktpVal = Number(kktp || 76);
+      const mode = normalizeModeAturanFrontend(modeAturan);
 
-      if (mVal === null && pVal === null) return null;
-      if (mVal === null && pVal !== null) return pVal;
+      const hitungMaxBest = () => {
+        if (mVal === null && pVal === null) return null;
+        if (mVal === null) return pVal;
+        if (pVal === null) return mVal;
+        return roundNilai1Desimal(Math.max(mVal, pVal));
+      };
 
-      if (modeAturan === 'CAP_KKTP') {
+      // Opsi 3: MANUAL_GURU -> gunakan input manual guru, fallback ke MAX_BEST jika kosong
+      if (mode === 'MANUAL_GURU') {
+        if (manualVal !== null) return manualVal;
+        return hitungMaxBest();
+      }
+
+      // Opsi 2: CAP_KKTP -> batas maksimal KKTP untuk nilai di bawah KKTP
+      if (mode === 'CAP_KKTP') {
+        if (mVal === null && pVal === null) return null;
+        if (mVal === null) return roundNilai1Desimal(Math.min(kktpVal, pVal));
         if (mVal < kktpVal && pVal !== null && pVal > 0) {
           return roundNilai1Desimal(Math.min(kktpVal, Math.max(mVal, pVal)));
         }
@@ -2707,12 +2812,12 @@
       }
 
       // Default Opsi 1: MAX_BEST (Nilai Terbaik)
-      return pVal !== null ? roundNilai1Desimal(Math.max(mVal, pVal)) : mVal;
+      return hitungMaxBest();
     }
 
     function hitungMatriksRekapNilaiOlahan() {
       const kktpVal = Number(rekapUiState.kktp || (proctorState.data && proctorState.data.config && proctorState.data.config.KKTP) || 76);
-      const modeAturan = rekapUiState.modeAturan || 'MAX_BEST';
+      const modeAturan = normalizeModeAturanFrontend(rekapUiState.modeAturan || 'MAX_BEST');
       const mapelList = rekapUiState.mapelList || [];
       const baseRows = rekapUiState.baseRows || [];
 
@@ -2751,7 +2856,12 @@
             ? draftMurid[mp.nama]
             : (baseCell.perbaikan !== undefined && baseCell.perbaikan !== null ? roundNilai1Desimal(baseCell.perbaikan) : null);
 
-          const nVal = hitungNilaiJadiFrontend(mVal, pVal, modeAturan, kktpVal);
+          const draftManualMurid = (rekapUiState.manualJadiDraft && rekapUiState.manualJadiDraft[r.noAbsen]) || {};
+          const manualVal = Object.prototype.hasOwnProperty.call(draftManualMurid, mp.nama)
+            ? draftManualMurid[mp.nama]
+            : (baseCell.manualJadi !== undefined && baseCell.manualJadi !== null ? roundNilai1Desimal(baseCell.manualJadi) : null);
+
+          const nVal = hitungNilaiJadiFrontend(mVal, pVal, modeAturan, kktpVal, manualVal);
           const isTuntas = nVal !== null ? (nVal >= kktpVal) : null;
 
           const acc = statMapelAcc[mp.nama];
@@ -2778,6 +2888,7 @@
           nilaiByMapel[mp.nama] = {
             murni: mVal,
             perbaikan: pVal,
+            manualJadi: manualVal,
             jadi: nVal,
             tuntas: isTuntas
           };
@@ -2882,7 +2993,7 @@
           rekapUiState.loaded = true;
           rekapUiState.kktp = Number(res.kktp || 76);
           if (!preserveUnsavedDraft) {
-            rekapUiState.modeAturan = res.modeAturan || 'MAX_BEST';
+            rekapUiState.modeAturan = normalizeModeAturanFrontend(res.modeAturan || 'MAX_BEST');
             rekapUiState.hasUnsavedChanges = false;
           }
           rekapUiState.lastSavedInfo = res.lastSavedInfo || '';
@@ -2890,20 +3001,35 @@
           rekapUiState.baseRows = res.rows || [];
 
           const nextDraft = {};
+          const nextManualDraft = {};
           (res.rows || []).forEach(r => {
             nextDraft[r.noAbsen] = {};
+            nextManualDraft[r.noAbsen] = {};
             (res.mapelList || []).forEach(mp => {
-              const serverP = r.nilaiByMapel && r.nilaiByMapel[mp.nama] ? r.nilaiByMapel[mp.nama].perbaikan : null;
+              const cellSrv = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
+              const serverP = cellSrv.perbaikan !== undefined ? cellSrv.perbaikan : null;
+              const serverManual = cellSrv.manualJadi !== undefined ? cellSrv.manualJadi : null;
+
               if (preserveUnsavedDraft &&
                   rekapUiState.perbaikanDraft[r.noAbsen] &&
                   Object.prototype.hasOwnProperty.call(rekapUiState.perbaikanDraft[r.noAbsen], mp.nama)) {
                 nextDraft[r.noAbsen][mp.nama] = rekapUiState.perbaikanDraft[r.noAbsen][mp.nama];
               } else {
-                nextDraft[r.noAbsen][mp.nama] = serverP !== undefined ? serverP : null;
+                nextDraft[r.noAbsen][mp.nama] = serverP;
+              }
+
+              if (preserveUnsavedDraft &&
+                  rekapUiState.manualJadiDraft &&
+                  rekapUiState.manualJadiDraft[r.noAbsen] &&
+                  Object.prototype.hasOwnProperty.call(rekapUiState.manualJadiDraft[r.noAbsen], mp.nama)) {
+                nextManualDraft[r.noAbsen][mp.nama] = rekapUiState.manualJadiDraft[r.noAbsen][mp.nama];
+              } else {
+                nextManualDraft[r.noAbsen][mp.nama] = serverManual;
               }
             });
           });
           rekapUiState.perbaikanDraft = nextDraft;
+          rekapUiState.manualJadiDraft = nextManualDraft;
 
           hitungMatriksRekapNilaiOlahan();
           if (proctorState.activeTab === 'tarafserap') {
@@ -2991,7 +3117,13 @@
       const cellJadiEl = document.querySelector(`[data-rekap-jadi="${safeAbsen}|${safeMapel}"]`);
       if (cellJadiEl) {
         const cInfo = rowData.nilaiByMapel[mapelNama] || {};
-        cellJadiEl.textContent = cInfo.jadi !== null && cInfo.jadi !== undefined ? cInfo.jadi.toFixed(1) : '-';
+        if (cellJadiEl.tagName === 'INPUT') {
+          if (cInfo.manualJadi === null || cInfo.manualJadi === undefined) {
+            cellJadiEl.value = cInfo.jadi !== null && cInfo.jadi !== undefined ? String(cInfo.jadi) : '';
+          }
+        } else {
+          cellJadiEl.textContent = cInfo.jadi !== null && cInfo.jadi !== undefined ? cInfo.jadi.toFixed(1) : '-';
+        }
         cellJadiEl.classList.toggle('is-remedial', cInfo.jadi !== null && !cInfo.tuntas);
         cellJadiEl.classList.toggle('is-tuntas', cInfo.jadi !== null && cInfo.tuntas);
       }
@@ -3012,6 +3144,65 @@
       }
 
       // Perbarui footer rata-rata per mapel
+      (matriks.mapelList || []).forEach(mp => {
+        const st = matriks.statistikPerMapel[mp.nama] || {};
+        const fJadiEl = document.querySelector(`[data-rekap-foot-jadi="${CSS.escape(mp.nama)}"]`);
+        if (fJadiEl) {
+          fJadiEl.textContent = st.rataRataJadi !== null ? st.rataRataJadi.toFixed(1) : '-';
+        }
+      });
+
+      const unsavedBadge = document.getElementById('rekapUnsavedBadge');
+      if (unsavedBadge) unsavedBadge.style.display = 'inline-flex';
+    }
+
+    function onInputManualJadiRekapNilai(noAbsen, mapelNama, inputEl) {
+      const rawStr = String(inputEl.value || '').trim();
+      let parsedVal = null;
+
+      if (rawStr !== '') {
+        let num = Number(rawStr);
+        if (!isNaN(num)) {
+          if (num < 0) { num = 0; inputEl.value = '0'; }
+          if (num > 100) { num = 100; inputEl.value = '100'; }
+          parsedVal = roundNilai1Desimal(num);
+        }
+      }
+
+      if (!rekapUiState.manualJadiDraft) {
+        rekapUiState.manualJadiDraft = {};
+      }
+      if (!rekapUiState.manualJadiDraft[noAbsen]) {
+        rekapUiState.manualJadiDraft[noAbsen] = {};
+      }
+      rekapUiState.manualJadiDraft[noAbsen][mapelNama] = parsedVal;
+      rekapUiState.hasUnsavedChanges = true;
+      inputEl.classList.toggle('has-val', parsedVal !== null);
+
+      const matriks = hitungMatriksRekapNilaiOlahan();
+      const rowData = matriks.muridRows.find(x => String(x.noAbsen) === String(noAbsen));
+      if (!rowData) return;
+
+      const cInfo = rowData.nilaiByMapel[mapelNama] || {};
+      inputEl.classList.toggle('is-remedial', cInfo.jadi !== null && !cInfo.tuntas);
+      inputEl.classList.toggle('is-tuntas', cInfo.jadi !== null && cInfo.tuntas);
+
+      const safeAbsen = CSS.escape(String(noAbsen));
+      const cellJmlEl = document.querySelector(`[data-rekap-jml="${safeAbsen}"]`);
+      if (cellJmlEl) {
+        cellJmlEl.textContent = rowData.mapelTerisi > 0 ? rowData.jumlahOlahan.toFixed(1) : '-';
+      }
+
+      const cellAvgEl = document.querySelector(`[data-rekap-avg="${safeAbsen}"]`);
+      if (cellAvgEl) {
+        cellAvgEl.textContent = rowData.rataRata !== null ? rowData.rataRata.toFixed(1) : '-';
+      }
+
+      const cellStatEl = document.querySelector(`[data-rekap-stat="${safeAbsen}"]`);
+      if (cellStatEl) {
+        cellStatEl.innerHTML = buildBadgeStatusKetuntasanRekap(rowData);
+      }
+
       (matriks.mapelList || []).forEach(mp => {
         const st = matriks.statistikPerMapel[mp.nama] || {};
         const fJadiEl = document.querySelector(`[data-rekap-foot-jadi="${CSS.escape(mp.nama)}"]`);
@@ -3046,7 +3237,8 @@
       const payload = {
         kktp: rekapUiState.kktp,
         modeAturan: rekapUiState.modeAturan,
-        perbaikanByAbsen: rekapUiState.perbaikanDraft
+        perbaikanByAbsen: rekapUiState.perbaikanDraft,
+        manualJadiByAbsen: rekapUiState.manualJadiDraft || {}
       };
 
       google.script.run
@@ -3111,6 +3303,7 @@
       const mapelList = matriks.mapelList || [];
       const kktpVal = matriks.kktp;
       const isLengkap = rekapUiState.viewMode === 'LENGKAP';
+      const isManualMode = matriks.modeAturan === 'MANUAL_GURU';
 
       const qLower = String(rekapUiState.searchQuery || '').trim().toLowerCase();
       const filteredRows = (matriks.muridRows || []).filter(r => {
@@ -3160,8 +3353,25 @@
               ? (c.tuntas ? 'is-tuntas' : 'is-remedial')
               : '';
 
+            const manualValStr = (c.manualJadi !== null && c.manualJadi !== undefined)
+              ? String(c.manualJadi)
+              : (c.jadi !== null && c.jadi !== undefined ? String(c.jadi) : '');
+
+            const cellJadiHtml = isManualMode
+              ? `<td class="${bgCls}">
+                  <input type="number" step="0.1" min="0" max="100"
+                    class="rekap-input-perbaikan ${jadiStatusCls} ${c.manualJadi !== null && c.manualJadi !== undefined ? 'has-val' : ''}"
+                    style="font-weight:800; width:64px; text-align:center;"
+                    data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}"
+                    value="${escapeHtml(manualValStr)}"
+                    placeholder="-"
+                    aria-label="Nilai Jadi Manual ${escapeHtml(r.nama)} - ${escapeHtml(mp.nama)}"
+                    oninput="onInputManualJadiRekapNilai('${escapeJsAttr(r.noAbsen)}', '${escapeJsAttr(mp.nama)}', this)" />
+                </td>`
+              : `<td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
+
             if (!isLengkap) {
-              return `<td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
+              return cellJadiHtml;
             }
 
             return `
@@ -3174,7 +3384,7 @@
                   aria-label="Nilai Perbaikan ${escapeHtml(r.nama)} - ${escapeHtml(mp.nama)}"
                   oninput="onInputPerbaikanRekapNilai('${escapeJsAttr(r.noAbsen)}', '${escapeJsAttr(mp.nama)}', this)" />
               </td>
-              <td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
+              ${cellJadiHtml}`;
           }).join('');
 
           return `
@@ -3237,13 +3447,17 @@
                   1. Aturan Perhitungan Nilai Jadi (N)
                 </div>
                 <div class="rekap-segment-group" role="group" aria-label="Aturan Perhitungan Nilai Jadi">
-                  <button type="button" class="rekap-segment-btn ${rekapUiState.modeAturan === 'MAX_BEST' ? 'active' : ''}"
+                  <button type="button" class="rekap-segment-btn ${matriks.modeAturan === 'MAX_BEST' ? 'active' : ''}"
                     onclick="ubahModeAturanRekapNilai('MAX_BEST')">
                     Opsi 1: Nilai Terbaik — Max(Murni, Perbaikan)
                   </button>
-                  <button type="button" class="rekap-segment-btn ${rekapUiState.modeAturan === 'CAP_KKTP' ? 'active' : ''}"
+                  <button type="button" class="rekap-segment-btn ${matriks.modeAturan === 'CAP_KKTP' ? 'active' : ''}"
                     onclick="ubahModeAturanRekapNilai('CAP_KKTP')">
                     Opsi 2: Batas Maksimal KKTP (${kktpVal})
+                  </button>
+                  <button type="button" class="rekap-segment-btn ${matriks.modeAturan === 'MANUAL_GURU' ? 'active' : ''}"
+                    onclick="ubahModeAturanRekapNilai('MANUAL_GURU')">
+                    Opsi 3: Olahan Manual Guru
                   </button>
                 </div>
               </div>
@@ -3337,7 +3551,9 @@
       const isLengkap = rekapUiState.viewMode === 'LENGKAP';
       const labelAturan = matriks.modeAturan === 'CAP_KKTP'
         ? 'Opsi 2: Batas Maksimal KKTP (' + matriks.kktp + ')'
-        : 'Opsi 1: Nilai Terbaik Max(Murni, Perbaikan)';
+        : (matriks.modeAturan === 'MANUAL_GURU'
+          ? 'Opsi 3: Olahan Manual Guru'
+          : 'Opsi 1: Nilai Terbaik Max(Murni, Perbaikan)');
 
       const aoa = [
         ['REKAPITULASI NILAI LINTAS MATA PELAJARAN — ' + String(schoolBranding.namaSekolah || 'SD 3 JOJO').toUpperCase()],
@@ -3427,7 +3643,9 @@
       const cfg = (proctorState.data && proctorState.data.config) || {};
       const labelAturan = matriks.modeAturan === 'CAP_KKTP'
         ? 'Opsi 2: Batas Maksimal KKTP (' + matriks.kktp + ')'
-        : 'Opsi 1: Nilai Terbaik Max(Murni, Perbaikan)';
+        : (matriks.modeAturan === 'MANUAL_GURU'
+          ? 'Opsi 3: Olahan Manual Guru'
+          : 'Opsi 1: Nilai Terbaik Max(Murni, Perbaikan)');
 
       const thGroup = mapelList.map(mp =>
         `<th colspan="${isLengkap ? 3 : 1}" style="border:1px solid #334155; padding:5px; background:#e2e8f0; text-align:center;">${escapeHtml(mp.nama)}</th>`
