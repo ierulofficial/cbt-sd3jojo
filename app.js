@@ -449,6 +449,252 @@
     // =========================================================
     // LOGIN & KONFIRMASI PESERTA
     // =========================================================
+    const loginRemedialUiState = {
+      isModeRemedial: false,
+      kktp: 76,
+      normalMapelList: [],
+      lastCheckedKey: '',
+      checking: false
+    };
+
+    function simpanDaftarMapelNormalDariSelect() {
+      const sel = document.getElementById('inputMapel');
+      if (!sel) return;
+      const list = [];
+      Array.from(sel.options).forEach(opt => {
+        const val = String(opt.value || '').trim();
+        if (val) {
+          list.push({ mapel: val, label: String(opt.textContent || val).trim() });
+        }
+      });
+      if (list.length > 0) {
+        loginRemedialUiState.normalMapelList = list;
+      }
+    }
+
+    function setPesanStatusRemedialLogin(type, htmlMsg) {
+      const box = document.getElementById('loginRemedialStatusBox');
+      if (!box) return;
+      if (!htmlMsg) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const styles = {
+        info: 'background:#eff6ff; color:#1e40af; border:1px solid #93c5fd;',
+        warning: 'background:#fffbeb; color:#92400e; border:1px solid #fcd34d;',
+        success: 'background:#ecfdf5; color:#065f46; border:1px solid #6ee7b7;',
+        error: 'background:#fef2f2; color:#991b1b; border:1px solid #fca5a5;'
+      };
+      box.style.cssText = 'display:block; margin-top:8px; padding:9px 12px; border-radius:10px; font-size:0.8rem; line-height:1.45; font-weight:600; ' + (styles[type] || styles.info);
+      box.innerHTML = htmlMsg;
+    }
+
+    function pulihkanDropdownMapelNormalLogin() {
+      const sel = document.getElementById('inputMapel');
+      const btnSubmit = document.getElementById('btnLoginSubmit');
+      if (!sel) return;
+      const list = loginRemedialUiState.normalMapelList || [];
+      if (list.length > 0) {
+        sel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>' +
+          list.map(m => `<option value="${escapeHtml(m.mapel)}">${escapeHtml(m.label || m.mapel)}</option>`).join('');
+      }
+      sel.disabled = false;
+      if (btnSubmit) btnSubmit.disabled = false;
+    }
+
+    function cekDaftarMapelRemedialMurid(isManualTrigger) {
+      const userEl = document.getElementById('inputUsername');
+      const pinEl = document.getElementById('inputPin');
+      const selMapel = document.getElementById('inputMapel');
+      const btnCek = document.getElementById('btnCekMapelRemedial');
+      const btnSubmit = document.getElementById('btnLoginSubmit');
+
+      if (!userEl || !pinEl || !selMapel) return;
+
+      const username = String(userEl.value || '').trim();
+      const pin = String(pinEl.value || '').trim();
+
+      if (!username || !pin) {
+        if (isManualTrigger) {
+          setPesanStatusRemedialLogin('warning', '⚠️ Isi <strong>Username / No. Absen</strong> dan <strong>PIN</strong> terlebih dahulu untuk memeriksa daftar mapel remedial.');
+        }
+        return;
+      }
+
+      if (loginRemedialUiState.normalMapelList.length === 0) {
+        simpanDaftarMapelNormalDariSelect();
+      }
+
+      const checkKey = username.toLowerCase() + '||' + pin;
+      if (!isManualTrigger && loginRemedialUiState.lastCheckedKey === checkKey) {
+        return;
+      }
+      if (loginRemedialUiState.checking) return;
+
+      loginRemedialUiState.checking = true;
+      if (btnCek) {
+        btnCek.disabled = true;
+        btnCek.textContent = '⏳ Mengecek Mapel Remedial...';
+      }
+
+      google.script.run
+        .withSuccessHandler(res => {
+          loginRemedialUiState.checking = false;
+          if (btnCek) {
+            btnCek.disabled = false;
+            btnCek.textContent = '🔍 Cek Daftar Mapel Remedial Saya';
+          }
+
+          if (!res) return;
+
+          if (!res.isModeRemedial) {
+            loginRemedialUiState.isModeRemedial = false;
+            if (btnCek) btnCek.style.display = 'none';
+            if (Array.isArray(res.daftarMapel) && res.daftarMapel.length > 0) {
+              loginRemedialUiState.normalMapelList = res.daftarMapel.map(m => ({
+                mapel: m.mapel,
+                label: m.mapel + (m.jumlahSoal ? ' (' + m.jumlahSoal + ' Soal)' : '')
+              }));
+              pulihkanDropdownMapelNormalLogin();
+            }
+            setPesanStatusRemedialLogin('', '');
+            return;
+          }
+
+          loginRemedialUiState.isModeRemedial = true;
+          loginRemedialUiState.kktp = Number(res.kktp || 76);
+          if (btnCek) btnCek.style.display = 'inline-flex';
+
+          if (!res.success) {
+            loginRemedialUiState.lastCheckedKey = '';
+            setPesanStatusRemedialLogin('error', '❌ ' + escapeHtml(res.message || 'Akun atau PIN murid tidak ditemukan.'));
+            return;
+          }
+
+          loginRemedialUiState.lastCheckedKey = checkKey;
+          const mapelRemedial = Array.isArray(res.daftarMapel) ? res.daftarMapel : [];
+          const namaMurid = (res.student && res.student.nama) ? res.student.nama : username;
+
+          if (mapelRemedial.length === 0) {
+            selMapel.innerHTML = '<option value="">✔ Semua Mata Pelajaran Sudah Tuntas (Tidak Perlu Remedial)</option>';
+            selMapel.value = '';
+            selMapel.disabled = true;
+            if (btnSubmit) btnSubmit.disabled = true;
+            setPesanStatusRemedialLogin(
+              'success',
+              `🎉 Selamat <strong>${escapeHtml(namaMurid)}</strong>! Seluruh mata pelajaran kamu sudah tuntas mencapai KKTP (<strong>${loginRemedialUiState.kktp}</strong>), sehingga tidak perlu mengikuti remedial.`
+            );
+            return;
+          }
+
+          selMapel.disabled = false;
+          if (btnSubmit) btnSubmit.disabled = false;
+          selMapel.innerHTML = '<option value="">-- Pilih Mata Pelajaran Remedial (' + mapelRemedial.length + ' Mapel) --</option>' +
+            mapelRemedial.map(m => {
+              const sesiTxt = m.sesiLabel || ('Perbaikan ' + Number(m.percobaanBerikutnya || 1));
+              const ketNilai = (m.nilaiTerakhir !== undefined && m.nilaiTerakhir !== null)
+                ? ` • Nilai: ${m.nilaiTerakhir} (KKTP: ${m.kktp || loginRemedialUiState.kktp})`
+                : '';
+              return `<option value="${escapeHtml(m.mapel)}">${escapeHtml(m.mapel)} — ${escapeHtml(sesiTxt + ketNilai)}</option>`;
+            }).join('');
+
+          setPesanStatusRemedialLogin(
+            'warning',
+            `📋 Ditemukan <strong>${mapelRemedial.length} mata pelajaran</strong> yang belum tuntas (&lt; KKTP ${loginRemedialUiState.kktp}) untuk <strong>${escapeHtml(namaMurid)}</strong>. Silakan pilih mapel pada daftar di bawah.`
+          );
+        })
+        .withFailureHandler(() => {
+          loginRemedialUiState.checking = false;
+          if (btnCek) {
+            btnCek.disabled = false;
+            btnCek.textContent = '🔍 Cek Daftar Mapel Remedial Saya';
+          }
+        })
+        .getMapelRemedialMurid({ username: username, pin: pin });
+    }
+
+    function initLoginRemedialFilterUi() {
+      const userEl = document.getElementById('inputUsername');
+      const pinEl = document.getElementById('inputPin');
+      if (!userEl || !pinEl || pinEl.dataset.remedialHooked === '1') return;
+      pinEl.dataset.remedialHooked = '1';
+
+      simpanDaftarMapelNormalDariSelect();
+
+      const wrapper = document.createElement('div');
+      wrapper.id = 'loginRemedialActionWrap';
+      wrapper.style.cssText = 'margin-top:6px;';
+      wrapper.innerHTML = `
+        <button type="button" id="btnCekMapelRemedial" class="btn btn-outline"
+          style="display:none; align-items:center; gap:6px; padding:5px 11px; font-size:0.78rem; font-weight:700; border-color:#f59e0b; color:#92400e; background:#fffbeb;"
+          onclick="cekDaftarMapelRemedialMurid(true)">
+          🔍 Cek Daftar Mapel Remedial Saya
+        </button>
+        <div id="loginRemedialStatusBox" style="display:none;"></div>
+      `;
+      const pinContainer = pinEl.parentElement || pinEl;
+      pinContainer.insertAdjacentElement('afterend', wrapper);
+
+      const onCredsChanged = () => {
+        if (loginRemedialUiState.lastCheckedKey) {
+          loginRemedialUiState.lastCheckedKey = '';
+          if (loginRemedialUiState.isModeRemedial) {
+            pulihkanDropdownMapelNormalLogin();
+            setPesanStatusRemedialLogin('info', 'ℹ️ Klik <strong>"Cek Daftar Mapel Remedial Saya"</strong> atau selesai mengisi PIN untuk memfilter mapel remedial Anda.');
+          }
+        }
+      };
+
+      const triggerCekJikaLengkap = () => {
+        if (String(userEl.value || '').trim() && String(pinEl.value || '').trim()) {
+          cekDaftarMapelRemedialMurid(false);
+        }
+      };
+
+      userEl.addEventListener('input', onCredsChanged);
+      pinEl.addEventListener('input', onCredsChanged);
+      userEl.addEventListener('blur', triggerCekJikaLengkap);
+      pinEl.addEventListener('blur', triggerCekJikaLengkap);
+      pinEl.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' && loginRemedialUiState.isModeRemedial && !document.getElementById('inputMapel').value) {
+          ev.preventDefault();
+          cekDaftarMapelRemedialMurid(true);
+        }
+      });
+
+      // Deteksi otomatis status mode remedial (Izinkan_Kirim_Ulang) dari server saat halaman login dibuka
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(boot => {
+            if (!boot) return;
+            if (Array.isArray(boot.daftarMapel) && boot.daftarMapel.length > 0) {
+              loginRemedialUiState.normalMapelList = boot.daftarMapel.map(m => ({
+                mapel: m.mapel,
+                label: m.mapel + (m.jumlahSoal ? ' (' + m.jumlahSoal + ' Soal)' : '')
+              }));
+            }
+            if (boot.izinkanKirimUlang) {
+              loginRemedialUiState.isModeRemedial = true;
+              loginRemedialUiState.kktp = Number(boot.kktp || 76);
+              const btnCek = document.getElementById('btnCekMapelRemedial');
+              if (btnCek) btnCek.style.display = 'inline-flex';
+              setPesanStatusRemedialLogin(
+                'info',
+                `ℹ️ <strong>Mode Perbaikan (Remedial) Aktif:</strong> Isi Username &amp; PIN Anda untuk menyaring mata pelajaran yang perlu diperbaiki (KKTP: ${loginRemedialUiState.kktp}).`
+              );
+            }
+          })
+          .getBootData();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initLoginRemedialFilterUi);
+    } else {
+      setTimeout(initLoginRemedialFilterUi, 0);
+    }
+
     function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById('btnLoginSubmit');
@@ -527,8 +773,12 @@
           res.student.isAbk = statusAbkSiswa;
           res.student.isABK = statusAbkSiswa;
 
+          const sesiLabelResolved = res.sesiLabel ||
+            (remedialCtx ? (remedialCtx.sesiLabel || ('Perbaikan ' + Number(remedialCtx.percobaanKe || 1))) : 'Ujian Utama');
+
           appState = {
             phase: 'CONFIRM',
+            sesiLabel: sesiLabelResolved,
             student: res.student,
             exam: res.exam,
             remedialContext: remedialCtx,
@@ -573,6 +823,39 @@
         document.getElementById('confNama').textContent = appState.student.nama;
         document.getElementById('confUser').textContent = appState.student.noAbsen + ' / ' + appState.student.username;
         document.getElementById('confMapel').textContent = appState.exam.mapel;
+
+        const remCtx = appState.remedialContext;
+        const isRemedialSesi = Boolean(remCtx && remCtx.isRemedial);
+        const sesiText = isRemedialSesi
+          ? (remCtx.sesiLabel || ('Perbaikan ' + Number(remCtx.percobaanKe || 1)))
+          : (appState.sesiLabel || (appState.exam && appState.exam.sesiLabel) || 'Ujian Utama');
+
+        let sesiRow = document.getElementById('confSesiRow');
+        if (!sesiRow) {
+          const mapelEl = document.getElementById('confMapel');
+          const mapelTr = mapelEl ? mapelEl.closest('tr') : null;
+          if (mapelTr && mapelTr.parentNode) {
+            sesiRow = document.createElement('tr');
+            sesiRow.id = 'confSesiRow';
+            sesiRow.innerHTML = '<td style="color:var(--muted); font-weight:600;">Status / Sesi Ujian</td><td id="confSesiVal"></td>';
+            mapelTr.insertAdjacentElement('afterend', sesiRow);
+          } else if (mapelEl && mapelEl.parentElement && mapelEl.parentElement.parentNode) {
+            sesiRow = document.createElement('div');
+            sesiRow.id = 'confSesiRow';
+            sesiRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);';
+            sesiRow.innerHTML = '<span style="color:var(--muted); font-weight:600;">Status / Sesi Ujian</span><span id="confSesiVal"></span>';
+            mapelEl.parentElement.insertAdjacentElement('afterend', sesiRow);
+          }
+        }
+        const sesiValEl = document.getElementById('confSesiVal') || document.getElementById('confSesiBadge');
+        if (sesiValEl) {
+          if (isRemedialSesi) {
+            sesiValEl.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px; background:#fef3c7; color:#92400e; border:1.5px solid #f59e0b; padding:3px 12px; border-radius:999px; font-size:0.8rem; font-weight:800; letter-spacing:0.3px;">🟠 ${escapeHtml(sesiText)}</span>`;
+          } else {
+            sesiValEl.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px; background:#dbeafe; color:#1e40af; border:1.5px solid #3b82f6; padding:3px 12px; border-radius:999px; font-size:0.8rem; font-weight:800; letter-spacing:0.3px;">🔵 ${escapeHtml(sesiText)}</span>`;
+          }
+        }
+
         document.getElementById('confJmlSoal').textContent = appState.exam.soalList.length + ' Butir Soal';
         document.getElementById('confWaktu').textContent = appState.exam.waktuMenit + ' Menit';
         document.getElementById('confDraftRow').style.display = appState.hasRecoveredDraft ? 'table-row' : 'none';
@@ -2604,11 +2887,233 @@
       } catch (e) {}
     }
 
+    const PROCTOR_HASIL_TABS = ['ljm', 'koreksi', 'analisis', 'tindaklanjut'];
+
+    function buildBadgeSesiUjianProktor(item) {
+      const sesiLabel = String((item && item.sesiUjian) || 'Ujian Utama').trim();
+      const sesiKode = Number((item && item.sesiKode) || 0);
+      const isPerbaikan = sesiKode > 0 || /^perbaikan/i.test(sesiLabel);
+      if (isPerbaikan) {
+        return `<span data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:800; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
+      }
+      return `<span data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
+    }
+
+    function ensureProctorSesiFilterElement() {
+      const filterBar = document.getElementById('proctorContextFilterBar');
+      const selMapel = document.getElementById('proctorMapelFilter');
+      if (!filterBar || !selMapel) return null;
+
+      let wrap = document.getElementById('proctorSesiFilterWrap');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'proctorSesiFilterWrap';
+        wrap.style.cssText = 'display:inline-flex; align-items:center; gap:6px; margin-left:8px; flex-wrap:wrap;';
+        wrap.innerHTML = `
+          <label for="proctorSesiFilter" style="font-size:0.78rem; font-weight:700; color:#475569; white-space:nowrap;">Sesi:</label>
+          <select id="proctorSesiFilter" class="form-control" style="width:auto; min-width:195px; padding:5px 10px; font-size:0.82rem; font-weight:700;" onchange="onProctorSesiFilterChange()">
+            <option value="ALL">Semua Sesi</option>
+            <option value="UTAMA">Ujian Utama Saja</option>
+            <option value="TERBAIK">Hasil Terbaik per Murid</option>
+            <option value="TERBARU">Hasil Terbaru per Murid</option>
+          </select>
+        `;
+        const mapelParent = selMapel.parentElement || selMapel;
+        mapelParent.insertAdjacentElement('afterend', wrap);
+      }
+
+      const selSesi = document.getElementById('proctorSesiFilter');
+      if (selSesi) {
+        selSesi.value = proctorState.sesiFilter || 'ALL';
+      }
+      return wrap;
+    }
+
+    function applyProctorSesiFilterToData() {
+      if (!proctorState.data) return;
+      const rawList = Array.isArray(proctorState.rawHasilList)
+        ? proctorState.rawHasilList
+        : (proctorState.data.hasilList || []);
+      const mode = proctorState.sesiFilter || 'ALL';
+
+      if (mode === 'ALL') {
+        proctorState.data.hasilList = rawList.slice();
+        return;
+      }
+
+      if (mode === 'UTAMA') {
+        proctorState.data.hasilList = rawList.filter(h =>
+          Number(h.sesiKode || 0) === 0 || String(h.sesiUjian || '').trim().toLowerCase() === 'ujian utama'
+        );
+        return;
+      }
+
+      // Kelompokkan per (mapel + noAbsen) agar analisis butir, rata-rata kelas & tindak lanjut tidak terhitung ganda
+      const bestByKey = {};
+      rawList.forEach(h => {
+        const key = String(h.mapel || '').trim().toLowerCase() + '||' + String(h.noAbsen || '').trim();
+        const existing = bestByKey[key];
+        if (!existing) {
+          bestByKey[key] = h;
+          return;
+        }
+
+        const isDraftNew = String(h.status || '').trim() === 'DRAFT_AKTIF';
+        const isDraftOld = String(existing.status || '').trim() === 'DRAFT_AKTIF';
+        if (isDraftOld && !isDraftNew) {
+          bestByKey[key] = h;
+          return;
+        }
+        if (!isDraftOld && isDraftNew) return;
+
+        if (mode === 'TERBARU') {
+          const kodeNew = Number(h.sesiKode || 0);
+          const kodeOld = Number(existing.sesiKode || 0);
+          if (kodeNew > kodeOld || (kodeNew === kodeOld && Number(h.rowIndex || 0) > Number(existing.rowIndex || 0))) {
+            bestByKey[key] = h;
+          }
+        } else {
+          // TERBAIK
+          const nilaiNew = Number(h.nilaiAkhir || 0);
+          const nilaiOld = Number(existing.nilaiAkhir || 0);
+          if (nilaiNew > nilaiOld || (nilaiNew === nilaiOld && Number(h.sesiKode || 0) > Number(existing.sesiKode || 0))) {
+            bestByKey[key] = h;
+          }
+        }
+      });
+
+      const selectedSet = new Set(Object.values(bestByKey));
+      proctorState.data.hasilList = rawList.filter(h => selectedSet.has(h));
+    }
+
+    function onProctorSesiFilterChange() {
+      const selSesi = document.getElementById('proctorSesiFilter');
+      proctorState.sesiFilter = selSesi ? selSesi.value : 'ALL';
+      applyProctorSesiFilterToData();
+      renderProctorActiveTab();
+      injectSessionBadgesInProctorContainer();
+    }
+
+    function injectSessionBadgesInProctorContainer() {
+      const tab = proctorState.activeTab;
+      if (!PROCTOR_HASIL_TABS.includes(tab)) return;
+      if (!proctorState.data || !Array.isArray(proctorState.data.hasilList)) return;
+
+      const box = document.getElementById('proctorContentContainer');
+      if (!box) return;
+
+      const mapelAktif = String(proctorState.selectedMapel || '').trim().toLowerCase();
+      const mapelHasil = proctorState.data.hasilList.filter(
+        h => String(h.mapel || '').trim().toLowerCase() === mapelAktif
+      );
+      if (mapelHasil.length === 0) return;
+
+      const byRowIndex = {};
+      const byStudentQueue = {};
+      mapelHasil.forEach(h => {
+        if (h.rowIndex) byRowIndex[String(h.rowIndex)] = h;
+        const stKey = String(h.noAbsen || '').trim() + '||' + String(h.namaMurid || '').trim().toLowerCase();
+        if (!byStudentQueue[stKey]) byStudentQueue[stKey] = [];
+        byStudentQueue[stKey].push(h);
+      });
+
+      // 1. Suntikkan badge sesi pada baris tabel di Koreksi, Analisis Nilai & Butir, dan Tindak Lanjut
+      const queueCursor = {};
+      box.querySelectorAll('tbody tr').forEach(tr => {
+        if (tr.querySelector('[data-sesi-badge-injected="1"]')) return;
+
+        let matchedItem = null;
+        const actionEl = tr.querySelector('[onclick]');
+        if (actionEl) {
+          const onclickStr = actionEl.getAttribute('onclick') || '';
+          const mRow = onclickStr.match(/\((\d+)\)/);
+          if (mRow && byRowIndex[mRow[1]]) {
+            matchedItem = byRowIndex[mRow[1]];
+          }
+        }
+
+        const tds = Array.from(tr.querySelectorAll('td'));
+        if (!matchedItem && tds.length >= 2) {
+          const col0 = String(tds[0].textContent || '').trim();
+          const col1Raw = String(tds[1].textContent || '').trim();
+          for (let i = 0; i < mapelHasil.length; i++) {
+            const cand = mapelHasil[i];
+            if (String(cand.noAbsen || '').trim() === col0 && col1Raw.toLowerCase().includes(String(cand.namaMurid || '').trim().toLowerCase())) {
+              const stKey = col0 + '||' + String(cand.namaMurid || '').trim().toLowerCase();
+              const idx = queueCursor[stKey] || 0;
+              const qList = byStudentQueue[stKey] || [cand];
+              matchedItem = qList[Math.min(idx, qList.length - 1)];
+              queueCursor[stKey] = idx + 1;
+              break;
+            }
+          }
+        }
+
+        if (matchedItem) {
+          const namaLower = String(matchedItem.namaMurid || '').trim().toLowerCase();
+          const targetTd = tds.find(td => String(td.textContent || '').trim().toLowerCase().includes(namaLower)) || tds[1];
+          if (targetTd) {
+            targetTd.insertAdjacentHTML('beforeend', buildBadgeSesiUjianProktor(matchedItem));
+          }
+        }
+      });
+
+      // 2. Pada tab Lembar Jawab Murid (LJM), tampilkan label sesi pada dropdown murid & kartu nama murid
+      if (tab === 'ljm') {
+        box.querySelectorAll('select option').forEach(opt => {
+          if (opt.dataset.sesiOptTagged === '1') return;
+          const val = String(opt.value || '').trim();
+          if (!val) return;
+          const matchedOpt = byRowIndex[val] || mapelHasil.find(h => String(h.noAbsen || '').trim() === val);
+          if (matchedOpt && matchedOpt.sesiUjian) {
+            opt.dataset.sesiOptTagged = '1';
+            if (!String(opt.textContent || '').includes(matchedOpt.sesiUjian)) {
+              opt.textContent = String(opt.textContent || '').trim() + ' — [' + matchedOpt.sesiUjian + ']';
+            }
+          }
+        });
+
+        const selectedLjm = String(proctorState.selectedLjmAbsen || '').trim();
+        const activeLjmItem = byRowIndex[selectedLjm] ||
+          mapelHasil.find(h => String(h.noAbsen || '').trim() === selectedLjm) ||
+          mapelHasil[0];
+
+        if (activeLjmItem && !box.querySelector('[data-sesi-badge-injected="1"]')) {
+          const namaLower = String(activeLjmItem.namaMurid || '').trim().toLowerCase();
+          const candidates = Array.from(box.querySelectorAll('strong, b, h4, td, span, div')).filter(el =>
+            el.children.length === 0 &&
+            String(el.textContent || '').trim().toLowerCase() === namaLower
+          );
+          if (candidates.length > 0) {
+            candidates[0].insertAdjacentHTML('beforeend', buildBadgeSesiUjianProktor(activeLjmItem));
+          }
+        }
+      }
+    }
+
+    function ensureRenderProctorActiveTabHook() {
+      if (typeof window.renderProctorActiveTab === 'function' && !window.renderProctorActiveTab.__sesiWrapped) {
+        const origFn = window.renderProctorActiveTab;
+        const wrappedFn = function() {
+          const out = origFn.apply(this, arguments);
+          injectSessionBadgesInProctorContainer();
+          return out;
+        };
+        wrappedFn.__sesiWrapped = true;
+        window.renderProctorActiveTab = wrappedFn;
+      }
+    }
+
     function syncProctorContextFilterVisibility(tabName) {
       const filterBar = document.getElementById('proctorContextFilterBar');
       if (!filterBar) return;
       const isMenuAsesmen = PROCTOR_ASESMEN_TABS.includes(tabName);
       filterBar.classList.toggle('visible', isMenuAsesmen);
+
+      const sesiWrap = ensureProctorSesiFilterElement();
+      if (sesiWrap) {
+        sesiWrap.style.display = PROCTOR_HASIL_TABS.includes(tabName) ? 'inline-flex' : 'none';
+      }
     }
 
     function masukKeDashboardProktor() {
@@ -2646,7 +3151,9 @@
         .withSuccessHandler(res => {
           isProctorRefreshing = false;
           if (!res || !res.success || appState.phase !== 'PROCTOR') return;
+          proctorState.rawHasilList = Array.isArray(res.hasilList) ? res.hasilList.slice() : [];
           proctorState.data = res;
+          applyProctorSesiFilterToData();
 
           if (res.serverNowMs) {
             serverClockOffsetMs = Number(res.serverNowMs) - Date.now();
@@ -2693,8 +3200,10 @@
             selMapel.value = proctorState.selectedMapel;
           }
 
+          ensureRenderProctorActiveTabHook();
           syncProctorContextFilterVisibility(proctorState.activeTab);
           renderProctorActiveTab();
+          injectSessionBadgesInProctorContainer();
           mulaiCountdownTokenProktor();
 
           if (showToast) {
@@ -2719,7 +3228,9 @@
       proctorState.selectedMapel = document.getElementById('proctorMapelFilter').value;
       proctorState.selectedLjmAbsen = '';
       tutupProctorGridCallout(true);
+      ensureRenderProctorActiveTabHook();
       renderProctorActiveTab();
+      injectSessionBadgesInProctorContainer();
     }
 
     function switchProctorTab(tabName) {
@@ -2736,12 +3247,14 @@
         if (btn) btn.textContent = '☰';
       }
 
+      ensureRenderProctorActiveTabHook();
       syncProctorContextFilterVisibility(tabName);
       if (tabName === 'tarafserap') {
         renderTabTarafSerap();
         return;
       }
       renderProctorActiveTab();
+      injectSessionBadgesInProctorContainer();
     }
 
     // =========================================================
@@ -2888,6 +3401,7 @@
           nilaiByMapel[mp.nama] = {
             murni: mVal,
             perbaikan: pVal,
+            riwayatPerbaikan: Array.isArray(baseCell.riwayatPerbaikan) ? baseCell.riwayatPerbaikan.slice() : [],
             manualJadi: manualVal,
             jadi: nVal,
             tuntas: isTuntas
@@ -3087,75 +3601,6 @@
       renderTabRekapNilai();
     }
 
-    function onInputPerbaikanRekapNilai(noAbsen, mapelNama, inputEl) {
-      const rawStr = String(inputEl.value || '').trim();
-      let parsedVal = null;
-
-      if (rawStr !== '') {
-        let num = Number(rawStr);
-        if (!isNaN(num)) {
-          if (num < 0) { num = 0; inputEl.value = '0'; }
-          if (num > 100) { num = 100; inputEl.value = '100'; }
-          parsedVal = roundNilai1Desimal(num);
-        }
-      }
-
-      if (!rekapUiState.perbaikanDraft[noAbsen]) {
-        rekapUiState.perbaikanDraft[noAbsen] = {};
-      }
-      rekapUiState.perbaikanDraft[noAbsen][mapelNama] = parsedVal;
-      rekapUiState.hasUnsavedChanges = true;
-      inputEl.classList.toggle('has-val', parsedVal !== null);
-
-      const matriks = hitungMatriksRekapNilaiOlahan();
-      const rowData = matriks.muridRows.find(x => String(x.noAbsen) === String(noAbsen));
-      if (!rowData) return;
-
-      // Perbarui sel Nilai Jadi, Jumlah, Rata-rata & Status pada baris aktif tanpa menghilangkan fokus input
-      const safeAbsen = CSS.escape(String(noAbsen));
-      const safeMapel = CSS.escape(String(mapelNama));
-      const cellJadiEl = document.querySelector(`[data-rekap-jadi="${safeAbsen}|${safeMapel}"]`);
-      if (cellJadiEl) {
-        const cInfo = rowData.nilaiByMapel[mapelNama] || {};
-        if (cellJadiEl.tagName === 'INPUT') {
-          if (cInfo.manualJadi === null || cInfo.manualJadi === undefined) {
-            cellJadiEl.value = cInfo.jadi !== null && cInfo.jadi !== undefined ? String(cInfo.jadi) : '';
-          }
-        } else {
-          cellJadiEl.textContent = cInfo.jadi !== null && cInfo.jadi !== undefined ? cInfo.jadi.toFixed(1) : '-';
-        }
-        cellJadiEl.classList.toggle('is-remedial', cInfo.jadi !== null && !cInfo.tuntas);
-        cellJadiEl.classList.toggle('is-tuntas', cInfo.jadi !== null && cInfo.tuntas);
-      }
-
-      const cellJmlEl = document.querySelector(`[data-rekap-jml="${safeAbsen}"]`);
-      if (cellJmlEl) {
-        cellJmlEl.textContent = rowData.mapelTerisi > 0 ? rowData.jumlahOlahan.toFixed(1) : '-';
-      }
-
-      const cellAvgEl = document.querySelector(`[data-rekap-avg="${safeAbsen}"]`);
-      if (cellAvgEl) {
-        cellAvgEl.textContent = rowData.rataRata !== null ? rowData.rataRata.toFixed(1) : '-';
-      }
-
-      const cellStatEl = document.querySelector(`[data-rekap-stat="${safeAbsen}"]`);
-      if (cellStatEl) {
-        cellStatEl.innerHTML = buildBadgeStatusKetuntasanRekap(rowData);
-      }
-
-      // Perbarui footer rata-rata per mapel
-      (matriks.mapelList || []).forEach(mp => {
-        const st = matriks.statistikPerMapel[mp.nama] || {};
-        const fJadiEl = document.querySelector(`[data-rekap-foot-jadi="${CSS.escape(mp.nama)}"]`);
-        if (fJadiEl) {
-          fJadiEl.textContent = st.rataRataJadi !== null ? st.rataRataJadi.toFixed(1) : '-';
-        }
-      });
-
-      const unsavedBadge = document.getElementById('rekapUnsavedBadge');
-      if (unsavedBadge) unsavedBadge.style.display = 'inline-flex';
-    }
-
     function onInputManualJadiRekapNilai(noAbsen, mapelNama, inputEl) {
       const rawStr = String(inputEl.value || '').trim();
       let parsedVal = null;
@@ -3331,9 +3776,9 @@
           return `<th class="${bgCls}" style="min-width:68px;">Nilai Jadi</th>`;
         }
         return `
-          <th class="${bgCls}" style="min-width:54px;" title="Nilai Murni CBT">Murni</th>
-          <th class="${bgCls}" style="min-width:68px;" title="Input Nilai Perbaikan / Remedial">Perbaikan</th>
-          <th class="${bgCls}" style="min-width:58px;" title="Hasil Nilai Olahan">Jadi</th>`;
+          <th class="${bgCls}" style="min-width:54px;" title="Nilai Murni Ujian Utama">Murni</th>
+          <th class="${bgCls}" style="min-width:72px;" title="Nilai Tertinggi Perbaikan CBT (Otomatis &amp; Terkunci / Read-Only)">🔒 Perbaikan</th>
+          <th class="${bgCls}" style="min-width:58px;" title="Hasil Nilai Olahan${isManualMode ? ' (Dapat diubah manual oleh Guru)' : ''}">Jadi</th>`;
       }).join('');
 
       // Baris Data Murid
@@ -3347,7 +3792,10 @@
             const bgCls = idx % 2 === 0 ? 'rekap-mapel-group-even' : 'rekap-mapel-group-odd';
             const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
             const mText = c.murni !== null && c.murni !== undefined ? c.murni.toFixed(1) : '-';
-            const pValStr = c.perbaikan !== null && c.perbaikan !== undefined ? String(c.perbaikan) : '';
+            const pText = c.perbaikan !== null && c.perbaikan !== undefined ? c.perbaikan.toFixed(1) : '-';
+            const riwayatPerbaikanTitle = (Array.isArray(c.riwayatPerbaikan) && c.riwayatPerbaikan.length > 0)
+              ? `Nilai tertinggi dari ${c.riwayatPerbaikan.length}x perbaikan (${c.riwayatPerbaikan.map((v, i) => 'Perbaikan ' + (i + 1) + ': ' + Number(v).toFixed(1)).join(', ')})`
+              : 'Nilai Perbaikan otomatis dari sistem CBT (Read-Only)';
             const nText = c.jadi !== null && c.jadi !== undefined ? c.jadi.toFixed(1) : '-';
             const jadiStatusCls = c.jadi !== null && c.jadi !== undefined
               ? (c.tuntas ? 'is-tuntas' : 'is-remedial')
@@ -3376,14 +3824,7 @@
 
             return `
               <td class="${bgCls}" style="color:#475569;">${mText}</td>
-              <td class="${bgCls}">
-                <input type="number" step="0.1" min="0" max="100"
-                  class="rekap-input-perbaikan ${pValStr !== '' ? 'has-val' : ''}"
-                  value="${escapeHtml(pValStr)}"
-                  placeholder="-"
-                  aria-label="Nilai Perbaikan ${escapeHtml(r.nama)} - ${escapeHtml(mp.nama)}"
-                  oninput="onInputPerbaikanRekapNilai('${escapeJsAttr(r.noAbsen)}', '${escapeJsAttr(mp.nama)}', this)" />
-              </td>
+              <td class="${bgCls}" style="color:${pText !== '-' ? '#b45309' : '#94a3b8'}; font-weight:${pText !== '-' ? '700' : '400'};" title="${escapeHtml(riwayatPerbaikanTitle)}">${pText}</td>
               ${cellJadiHtml}`;
           }).join('');
 
@@ -4376,9 +4817,9 @@
 
     const renderProctorDashboard = renderProctorActiveTab;
 
-    // ---------------------------------------------------------
+    // =========================================================
     // FLOATING CALLOUT GRID NOMOR SOAL (ANTI-CLIPPING & AUTO-REFRESH SAFE)
-    // ---------------------------------------------------------
+    // =========================================================
     let proctorCalloutHideTimer = null;
 
     function pastikanElemenProctorGridCallout() {
@@ -4556,93 +4997,313 @@
       document.querySelectorAll('.btn-intip-grid').forEach(b => b.classList.remove('is-active'));
     }
 
-    // ---------------------------------------------------------
-    // TAB 1: KONTROL & PANTAU UJIAN BERLANGSUNG
-    // ---------------------------------------------------------
+    // =========================================================
+    // HELPER SESI ASESMEN & FILTER WAKTU HIBRIDA PROKTOR
+    // =========================================================
+    function isSesiPerbaikanItem(item) {
+      if (!item) return false;
+      const kode = Number(item.sesiKode || 0);
+      const label = String(item.sesiUjian || '').trim().toLowerCase();
+      return kode > 0 || label.startsWith('perbaikan');
+    }
+
+    function buildBadgeSesiUjianProktor(item) {
+      const isPerbaikan = isSesiPerbaikanItem(item);
+      const label = String((item && item.sesiUjian) || (isPerbaikan ? 'Perbaikan 1' : 'Ujian Utama')).trim();
+      if (isPerbaikan) {
+        return `<span class="badge" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:0.7rem; padding:2px 7px; font-weight:800; white-space:nowrap;">${escapeHtml(label)}</span>`;
+      }
+      return `<span class="badge" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; font-size:0.7rem; padding:2px 7px; font-weight:800; white-space:nowrap;">${escapeHtml(label)}</span>`;
+    }
+
+    function filterHasilBySesiProktor(list) {
+      const mode = String(proctorState.sessionFilterMode || 'ALL').trim().toUpperCase();
+      const arr = Array.isArray(list) ? list.slice() : [];
+
+      if (mode === 'UTAMA') {
+        return arr.filter(h => !isSesiPerbaikanItem(h));
+      }
+
+      if (mode === 'TERBAIK_PER_MURID') {
+        const bestByAbsen = {};
+        arr.forEach(h => {
+          const key = String(h.noAbsen || '').trim();
+          if (!key) return;
+          const cur = bestByAbsen[key];
+          if (!cur) {
+            bestByAbsen[key] = h;
+            return;
+          }
+          const scoreH = Number(h.nilaiAkhir || 0);
+          const scoreCur = Number(cur.nilaiAkhir || 0);
+          if (scoreH > scoreCur) {
+            bestByAbsen[key] = h;
+          } else if (scoreH === scoreCur) {
+            const kodeH = Number(h.sesiKode || 0);
+            const kodeCur = Number(cur.sesiKode || 0);
+            if (kodeH > kodeCur || (kodeH === kodeCur && Number(h.rowIndex || 0) > Number(cur.rowIndex || 0))) {
+              bestByAbsen[key] = h;
+            }
+          }
+        });
+        return Object.keys(bestByAbsen)
+          .map(k => bestByAbsen[k])
+          .sort((a, b) => Number(a.noAbsen) - Number(b.noAbsen));
+      }
+
+      return arr.sort((a, b) => {
+        const diffAbsen = Number(a.noAbsen) - Number(b.noAbsen);
+        if (!isNaN(diffAbsen) && diffAbsen !== 0) return diffAbsen;
+        return Number(a.sesiKode || 0) - Number(b.sesiKode || 0);
+      });
+    }
+
+    function buildSelectFilterSesiProktor(onChangeFnCall) {
+      const mode = String(proctorState.sessionFilterMode || 'ALL').trim().toUpperCase();
+      return `
+        <select class="form-control" style="width:auto; min-width:215px; padding:6px 10px; font-size:0.82rem; font-weight:700;"
+          title="Filter Sesi Asesmen"
+          onchange="proctorState.sessionFilterMode=this.value; ${onChangeFnCall}">
+          <option value="ALL" ${mode === 'ALL' ? 'selected' : ''}>Filter Sesi: Semua Sesi</option>
+          <option value="UTAMA" ${mode === 'UTAMA' ? 'selected' : ''}>Filter Sesi: Ujian Utama Saja</option>
+          <option value="TERBAIK_PER_MURID" ${mode === 'TERBAIK_PER_MURID' ? 'selected' : ''}>Filter Sesi: Hasil Terbaru / Tertinggi per Murid</option>
+        </select>`;
+    }
+
+    function parseWibDateTimeMs(ymdStr, hmStr) {
+      const ymd = String(ymdStr || '').trim();
+      const rawHm = String(hmStr || '').trim();
+      if (!ymd || !rawHm) return NaN;
+      const parts = rawHm.split(':');
+      if (parts.length < 2) return NaN;
+      const hh = String(parts[0] || '00').padStart(2, '0');
+      const mm = String(parts[1] || '00').padStart(2, '0');
+      return new Date(`${ymd}T${hh}:${mm}:00+07:00`).getTime();
+    }
+
+    function isHasilAktifDalamKonteksWaktu(h, d, estNowMs) {
+      if (!h) return false;
+      const statusStr = String(h.status || '').trim().toUpperCase();
+      const tsMs = Number(h.timestampMs || 0);
+      const todayYMD = String(d.todayYMD || '').trim();
+      const isPerbaikan = isSesiPerbaikanItem(h);
+      const mapelLower = String(h.mapel || '').trim().toLowerCase();
+
+      // Cek apakah Ujian Utama memiliki slot jadwal aktif di Jadwal_Tes hari ini
+      const jadwalCocok = !isPerbaikan
+        ? (d.jadwalList || []).filter(j => {
+            const jStatus = String(j.status || 'AKTIF').trim().toUpperCase();
+            const jMapel = String(j.mapel || '').trim().toLowerCase();
+            const jTgl = String(j.tanggalYMD || j.tanggal || '').trim();
+            const isHariIni = j.isToday === true || (todayYMD && jTgl === todayYMD);
+            const hasSlotJam = String(j.jamMulai || '').trim() !== '' || String(j.jamSelesai || '').trim() !== '';
+            return jStatus === 'AKTIF' && jMapel === mapelLower && isHariIni && hasSlotJam;
+          })
+        : [];
+
+      // ATURAN A: Ujian Utama terjadwal di Jadwal_Tes -> jamMulai s.d. jamSelesai + 15 menit toleransi
+      if (!isPerbaikan && jadwalCocok.length > 0) {
+        const startOfTodayMs = parseWibDateTimeMs(todayYMD, '00:00');
+        const endOfTodayMs = parseWibDateTimeMs(todayYMD, '23:59') + 59999;
+        const isRecordHariIni = (todayYMD && String(h.tanggalYMD || '').trim() === todayYMD) ||
+          (!isNaN(startOfTodayMs) && tsMs >= startOfTodayMs);
+        if (!isRecordHariIni) return false;
+
+        return jadwalCocok.some(j => {
+          const startMs = String(j.jamMulai || '').trim()
+            ? parseWibDateTimeMs(todayYMD, j.jamMulai)
+            : startOfTodayMs;
+          const endMs = String(j.jamSelesai || '').trim()
+            ? parseWibDateTimeMs(todayYMD, j.jamSelesai)
+            : endOfTodayMs;
+          if (isNaN(startMs) || isNaN(endMs)) return false;
+          const batasAkhirToleransiMs = endMs + (15 * 60 * 1000);
+          return estNowMs >= startMs && estNowMs <= batasAkhirToleransiMs;
+        });
+      }
+
+      // ATURAN B: Perbaikan 1-3 / tanpa slot jam -> aktif saat DRAFT_AKTIF + 30 menit pasca waktu kirim
+      if (statusStr === 'DRAFT_AKTIF') {
+        return true;
+      }
+
+      if (tsMs <= 0) return false;
+      const selisihMs = estNowMs - tsMs;
+      return selisihMs >= -(5 * 60 * 1000) && selisihMs <= (30 * 60 * 1000);
+    }
+
+    function toggleKunciResetSelesaiMonitor() {
+      if (proctorState.unlockResetSelesai) {
+        proctorState.unlockResetSelesai = false;
+        renderTabMonitor();
+        return;
+      }
+
+      bukaDialogCbt({
+        type: 'warning',
+        title: 'Buka Kunci Reset Sesi Selesai?',
+        message: 'Mode darurat ini akan menampilkan tombol Reset pada siswa yang berstatus SELESAI (dalam jendela waktu aktif). Gunakan hanya jika terjadi kesalahan teknis pengiriman. Lanjutkan?',
+        cancelText: 'Tetap Kunci',
+        confirmText: 'Ya, Buka Kunci Darurat',
+        onConfirm: () => {
+          proctorState.unlockResetSelesai = true;
+          renderTabMonitor();
+        }
+      });
+    }
+
+    // =========================================================
+    // TAB 1: KONTROL & PANTAU UJIAN BERLANGSUNG (LINTAS MAPEL)
+    // =========================================================
     function renderTabMonitor() {
       const d = proctorState.data;
-      const mapel = proctorState.selectedMapel;
-      const hasilMapel = d.hasilList.filter(h => h.mapel === mapel);
+      const estNowMs = Date.now() + (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
+      const unlockResetSelesai = Boolean(proctorState.unlockResetSelesai);
 
-      const hasilByAbsen = {};
-      hasilMapel.forEach(h => { hasilByAbsen[h.noAbsen] = h; });
+      // Filter semua sesi aktif lintas mapel & lintas agenda berdasarkan Filter Waktu Hibrida
+      const aktifHasilList = (d.hasilList || []).filter(h => isHasilAktifDalamKonteksWaktu(h, d, estNowMs));
+
+      const aktifByAbsen = {};
+      aktifHasilList.forEach(h => {
+        const key = String(h.noAbsen || '').trim();
+        if (!aktifByAbsen[key]) aktifByAbsen[key] = [];
+        aktifByAbsen[key].push(h);
+      });
+
+      Object.keys(aktifByAbsen).forEach(k => {
+        aktifByAbsen[k].sort((a, b) => {
+          if (a.status === 'DRAFT_AKTIF' && b.status !== 'DRAFT_AKTIF') return -1;
+          if (a.status !== 'DRAFT_AKTIF' && b.status === 'DRAFT_AKTIF') return 1;
+          return Number(a.sesiKode || 0) - Number(b.sesiKode || 0);
+        });
+      });
+
+      const muridSorted = (d.muridList || []).slice().sort((a, b) => {
+        const na = Number(a.noAbsen);
+        const nb = Number(b.noAbsen);
+        if (!isNaN(na) && !isNaN(nb)) return na - nb;
+        return String(a.noAbsen || '').localeCompare(String(b.noAbsen || ''), 'id');
+      });
 
       let jmlSelesai = 0;
       let jmlMengerjakan = 0;
-      let jmlBelum = 0;
+      let jmlStandBy = 0;
 
-      const rowsHtml = d.muridList.map(m => {
-        const rec = hasilByAbsen[m.noAbsen];
-        const prog = getProgresSoalMuridUntukMonitor(m.noAbsen, mapel);
+      const rowsHtmlArr = [];
+      muridSorted.forEach(m => {
+        const keyAbsen = String(m.noAbsen || '').trim();
+        const recs = aktifByAbsen[keyAbsen] || [];
+        const isAbkMurid = m.isAbk === true || String(m.abk || '').toUpperCase() === 'YA' || String(m.akomodasi || '').toUpperCase().includes('ABK');
         const safeAbsen = escapeJsAttr(m.noAbsen);
-        const safeMapel = escapeJsAttr(mapel);
 
-        const progresBadgesHtml = `
-          <div class="progres-pill-group"
-            onmouseenter="hoverProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
-            onmouseleave="jadwalkanTutupProctorGridCallout()">
-            <span class="prog-pill prog-sudah" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Sudah: ${prog.sudahCount}</span>
-            <span class="prog-pill prog-ragu" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Ragu: ${prog.raguCount}</span>
-            <span class="prog-pill prog-belum" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Belum: ${prog.belumCount}</span>
-            <button type="button" class="btn-intip-grid" data-grid-trigger="${escapeHtml(m.noAbsen)}"
-              onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
-              title="Hover atau klik untuk melihat grid status nomor soal">
-              🔲 Intip Grid
-            </button>
-          </div>`;
+        if (recs.length === 0) {
+          jmlStandBy++;
+          rowsHtmlArr.push(`
+            <tr style="opacity:0.84;">
+              <td><strong>${escapeHtml(m.noAbsen)}</strong></td>
+              <td>${escapeHtml(m.nama)} ${isAbkMurid ? '<span class="badge badge-abk">ABK</span>' : ''}</td>
+              <td style="color:var(--muted);">—</td>
+              <td><span class="badge" style="background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1;">⏸ Stand-by</span></td>
+              <td style="color:var(--muted); font-size:0.8rem;">—</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+            </tr>`);
+          return;
+        }
 
-        let statusBadge = '<span class="badge" style="background:#e2e8f0;color:#475569;">Belum Login</span>';
-        let durasiStr = '-';
-        let tabStr = '0';
-        let nilaiStr = '-';
-        let aksiHtml = '-';
+        recs.forEach((rec, idxRec) => {
+          const recMapel = String(rec.mapel || '').trim();
+          const safeMapel = escapeJsAttr(recMapel);
+          const prog = (rec.progresSoal && typeof rec.progresSoal === 'object')
+            ? rec.progresSoal
+            : getProgresSoalMuridUntukMonitor(m.noAbsen, recMapel);
 
-        if (rec) {
-          durasiStr = rec.durasiMenit + ' mnt';
-          tabStr = rec.pindahTab > 0
+          const progresBadgesHtml = `
+            <div class="progres-pill-group"
+              onmouseenter="hoverProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
+              onmouseleave="jadwalkanTutupProctorGridCallout()">
+              <span class="prog-pill prog-sudah" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Sudah: ${prog.sudahCount || 0}</span>
+              <span class="prog-pill prog-ragu" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Ragu: ${prog.raguCount || 0}</span>
+              <span class="prog-pill prog-belum" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Belum: ${prog.belumCount || 0}</span>
+              <button type="button" class="btn-intip-grid" data-grid-trigger="${escapeHtml(m.noAbsen)}"
+                onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
+                title="Hover atau klik untuk melihat grid status nomor soal">
+                🔲 Intip Grid
+              </button>
+            </div>`;
+
+          const mapelSesiHtml = `
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
+              <strong style="color:var(--primary-dark); font-size:0.85rem;">${escapeHtml(recMapel)}</strong>
+              ${buildBadgeSesiUjianProktor(rec)}
+            </div>
+            ${rec.agenda ? `<div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${escapeHtml(rec.agenda)}</div>` : ''}`;
+
+          const durasiStr = (rec.durasiMenit || 0) + ' mnt';
+          const tabStr = rec.pindahTab > 0
             ? `<span class="badge badge-offline">${rec.pindahTab}x Pindah</span>`
             : '0';
+
+          let statusBadge = '';
+          let nilaiStr = '-';
+          let aksiHtml = '-';
+
           if (rec.status === 'DRAFT_AKTIF') {
             jmlMengerjakan++;
             statusBadge = '<span class="badge badge-abk">⏳ Sedang Mengerjakan</span>';
             aksiHtml = `
-              <button type="button" class="btn btn-success btn-sm" onclick="aksiPaksaKumpulkan('${escapeHtml(mapel)}','${escapeHtml(m.noAbsen)}','${escapeHtml(m.nama)}')">✔ Paksa Kumpulkan</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="aksiResetMurid('${escapeHtml(mapel)}','${escapeHtml(m.noAbsen)}','${escapeHtml(m.nama)}')">↻ Reset</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="aksiPaksaKumpulkan('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">✔ Paksa Kumpulkan</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="aksiResetMurid('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">↻ Reset</button>
             `;
           } else {
             jmlSelesai++;
             statusBadge = '<span class="badge badge-online">✓ Selesai</span>';
             nilaiStr = '<strong>' + rec.nilaiAkhir + '</strong>';
-            aksiHtml = `
-              <button type="button" class="btn btn-outline btn-sm" onclick="bukaLjmMurid('${escapeHtml(m.noAbsen)}')">📄 LJM</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="aksiResetMurid('${escapeHtml(mapel)}','${escapeHtml(m.noAbsen)}','${escapeHtml(m.nama)}')">↻ Reset Ulang</button>
-            `;
+            const ljmTargetKey = escapeJsAttr(String(rec.rowIndex || m.noAbsen));
+            aksiHtml = `<button type="button" class="btn btn-outline btn-sm" onclick="proctorState.selectedMapel='${safeMapel}'; bukaLjmMurid('${ljmTargetKey}')">📄 LJM</button>`;
+            if (unlockResetSelesai) {
+              aksiHtml += ` <button type="button" class="btn btn-danger btn-sm" onclick="aksiResetMurid('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">↻ Reset Darurat</button>`;
+            }
           }
-        } else {
-          jmlBelum++;
-        }
 
-        const isAbkMurid = m.isAbk === true || String(m.abk || '').toUpperCase() === 'YA' || String(m.akomodasi || '').toUpperCase().includes('ABK');
+          rowsHtmlArr.push(`
+            <tr>
+              <td><strong>${idxRec === 0 ? escapeHtml(m.noAbsen) : '↳'}</strong></td>
+              <td>${escapeHtml(m.nama)} ${isAbkMurid ? '<span class="badge badge-abk">ABK</span>' : ''}</td>
+              <td>${mapelSesiHtml}</td>
+              <td>${statusBadge}</td>
+              <td>${progresBadgesHtml}</td>
+              <td>${durasiStr}</td>
+              <td>${tabStr}</td>
+              <td>${nilaiStr}</td>
+              <td style="white-space:nowrap;">${aksiHtml}</td>
+            </tr>`);
+        });
+      });
 
-        return `
-          <tr>
-            <td><strong>${escapeHtml(m.noAbsen)}</strong></td>
-            <td>${escapeHtml(m.nama)} ${isAbkMurid ? '<span class="badge badge-abk">ABK</span>' : ''}</td>
-            <td>${statusBadge}</td>
-            <td>${progresBadgesHtml}</td>
-            <td>${durasiStr}</td>
-            <td>${tabStr}</td>
-            <td>${nilaiStr}</td>
-            <td style="white-space:nowrap;">${aksiHtml}</td>
-          </tr>`;
-      }).join('');
+      const totalSesiAktif = jmlMengerjakan + jmlSelesai;
+      const bannerIdleHtml = totalSesiAktif === 0
+        ? `<div style="margin-bottom:12px; padding:12px 16px; border-radius:10px; background:#f8fafc; border:1.5px dashed #94a3b8; color:#334155; font-weight:700; font-size:0.9rem; display:flex; align-items:center; gap:8px;">
+            <span>🌙 Tidak ada sesi ujian yang sedang berlangsung saat ini.</span>
+          </div>`
+        : '';
+
+      const resetLockBtnHtml = unlockResetSelesai
+        ? `<button type="button" class="btn btn-danger btn-sm" onclick="toggleKunciResetSelesaiMonitor()" title="Klik untuk mengunci kembali tombol Reset pada peserta yang sudah selesai">
+            🔓 Kunci Reset Selesai: NONAKTIF (Mode Darurat)
+          </button>`
+        : `<button type="button" class="btn btn-outline btn-sm" style="border-color:#16a34a; color:#15803d; background:#f0fdf4; font-weight:800;" onclick="toggleKunciResetSelesaiMonitor()" title="Tombol Reset disembunyikan untuk sesi Selesai agar hasil ujian aman">
+            🔒 Kunci Reset Selesai: AKTIF
+          </button>`;
 
       document.getElementById('proctorContentContainer').innerHTML = `
         <div class="kpi-grid">
-          <div class="kpi-box"><div class="kpi-label">Total Peserta</div><div class="kpi-val">${d.muridList.length}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Total Peserta</div><div class="kpi-val">${muridSorted.length}</div></div>
           <div class="kpi-box" style="background:#fef3c7;"><div class="kpi-label">Sedang Mengerjakan</div><div class="kpi-val" style="color:#b45309;">${jmlMengerjakan}</div></div>
-          <div class="kpi-box" style="background:#dcfce7;"><div class="kpi-label">Sudah Selesai</div><div class="kpi-val" style="color:#15803d;">${jmlSelesai}</div></div>
-          <div class="kpi-box"><div class="kpi-label">Belum Masuk</div><div class="kpi-val" style="color:#64748b;">${jmlBelum}</div></div>
+          <div class="kpi-box" style="background:#dcfce7;"><div class="kpi-label">Baru Selesai (Aktif)</div><div class="kpi-val" style="color:#15803d;">${jmlSelesai}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Stand-by</div><div class="kpi-val" style="color:#64748b;">${jmlStandBy}</div></div>
         </div>
 
         <div class="card" style="margin-bottom:16px;">
@@ -4689,13 +5350,25 @@
         </div>
 
         <div class="card">
-          <h3 style="margin:0 0 12px; font-size:1rem;">Status Pengerjaan Peserta — ${escapeHtml(mapel || '')}</h3>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:1rem;">Pemantauan Ujian Berlangsung — Lintas Mata Pelajaran &amp; Agenda</h3>
+              <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">
+                Menampilkan sesi aktif terjadwal (+15 mnt toleransi) serta pengerjaan &amp; perbaikan (+30 mnt pasca kirim).
+              </div>
+            </div>
+            <div>${resetLockBtnHtml}</div>
+          </div>
+
+          ${bannerIdleHtml}
+
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Absen</th>
                   <th>Nama Peserta</th>
+                  <th>Mata Pelajaran &amp; Sesi</th>
                   <th>Status</th>
                   <th>Progres Nomor Soal</th>
                   <th>Durasi</th>
@@ -4704,7 +5377,7 @@
                   <th>Kontrol Proktor</th>
                 </tr>
               </thead>
-              <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;">Belum ada data peserta.</td></tr>'}</tbody>
+              <tbody>${rowsHtmlArr.join('') || '<tr><td colspan="9" style="text-align:center;">Belum ada data peserta.</td></tr>'}</tbody>
             </table>
           </div>
         </div>
@@ -4712,8 +5385,8 @@
       updateTampilanCountdownToken();
 
       // Pertahankan floating callout grid nomor jika sedang dibuka saat auto-refresh berjalan
-      if (proctorState.gridCallout && proctorState.gridCallout.mapel === mapel) {
-        isiDanPosisikanProctorGridCallout(proctorState.gridCallout.noAbsen, mapel, null);
+      if (proctorState.gridCallout && proctorState.gridCallout.noAbsen && proctorState.gridCallout.mapel) {
+        isiDanPosisikanProctorGridCallout(proctorState.gridCallout.noAbsen, proctorState.gridCallout.mapel, null);
       }
     }
 
@@ -4867,9 +5540,9 @@
       });
     }
 
-// ---------------------------------------------------------
+    // =========================================================
     // TAB JADWAL & DAFTAR MAPEL (SINKRONISASI OTOMATIS + OVERRIDE)
-    // ---------------------------------------------------------
+    // =========================================================
     function renderTabJadwal() {
       const d = proctorState.data;
       const c = d.config;
@@ -5237,9 +5910,9 @@
       });
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 2: MANAJEMEN BUTIR SOAL (TAMBAH, UBAH, HAPUS, BATCH, PRATINJAU)
-    // ---------------------------------------------------------
+    // =========================================================
     function renderTabSoal() {
       const d = proctorState.data;
       const mapel = proctorState.selectedMapel;
@@ -5310,9 +5983,9 @@
       renderMatematikaContainer('proctorContentContainer');
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // LOGIKA PRATINJAU SOAL GURU (1 SOAL & SEMUA SOAL - TANPA SIMPAN DB)
-    // ---------------------------------------------------------
+    // =========================================================
     function normalisasiSoalUntukPratinjau(raw) {
       const jenis = String(raw.jenis || 'PG').trim().toUpperCase();
       const rawOpts = [raw.opsiA, raw.opsiB, raw.opsiC, raw.opsiD, raw.opsiE]
@@ -6557,9 +7230,9 @@
         .batchUploadSoal(proctorState.parsedBatch);
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // AUDIT KUNCI JAWABAN & HASIL OCR DENGAN AI (BATCH 5 SOAL)
-    // ---------------------------------------------------------
+    // =========================================================
     let auditSoalState = {
       isRunning: false,
       cancelRequested: false,
@@ -6895,9 +7568,9 @@
       bukaModalEditSoal(rowIndex);
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 3: LEMBAR JAWAB MURID (LJM) & EKSPOR PDF (DENGAN / TANPA KUNCI)
-    // ---------------------------------------------------------
+    // =========================================================
     function bukaLjmMurid(noAbsen) {
       proctorState.selectedLjmAbsen = noAbsen;
       switchProctorTab('ljm');
@@ -6906,17 +7579,33 @@
     function renderTabLjm() {
       const d = proctorState.data;
       const mapel = proctorState.selectedMapel;
-      const hasilSelesai = d.hasilList.filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+      const hasilSelesaiAll = d.hasilList.filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+      const hasilSelesai = filterHasilBySesiProktor(hasilSelesaiAll);
 
-      if (!proctorState.selectedLjmAbsen && hasilSelesai.length > 0) {
-        proctorState.selectedLjmAbsen = hasilSelesai[0].noAbsen;
+      const getLjmItemKey = (item) => {
+        if (item && item.rowIndex !== undefined && item.rowIndex !== null && String(item.rowIndex).trim() !== '') {
+          return String(item.rowIndex).trim();
+        }
+        return String((item && item.noAbsen) || '').trim() + '__' + String((item && item.sesiKode) || 0);
+      };
+
+      let selectedHasil = null;
+      if (hasilSelesai.length > 0) {
+        const curKey = String(proctorState.selectedLjmAbsen || '').trim();
+        selectedHasil = hasilSelesai.find(h => getLjmItemKey(h) === curKey) ||
+          hasilSelesai.find(h => String(h.noAbsen || '').trim() === curKey) ||
+          hasilSelesai[0];
+        proctorState.selectedLjmAbsen = getLjmItemKey(selectedHasil);
+      } else {
+        proctorState.selectedLjmAbsen = '';
       }
 
-      const optsMurid = hasilSelesai.map(h =>
-        `<option value="${escapeHtml(h.noAbsen)}" ${h.noAbsen === proctorState.selectedLjmAbsen ? 'selected' : ''}>${escapeHtml(h.noAbsen)} - ${escapeHtml(h.namaMurid)} (Nilai: ${h.nilaiAkhir})</option>`
-      ).join('');
-
-      const selectedHasil = hasilSelesai.find(h => h.noAbsen === proctorState.selectedLjmAbsen);
+      const activeLjmKey = selectedHasil ? getLjmItemKey(selectedHasil) : '';
+      const optsMurid = hasilSelesai.map(h => {
+        const itemKey = getLjmItemKey(h);
+        const sesiTxt = String(h.sesiUjian || 'Ujian Utama').trim();
+        return `<option value="${escapeHtml(itemKey)}" ${itemKey === activeLjmKey ? 'selected' : ''}>${escapeHtml(h.noAbsen)} - ${escapeHtml(h.namaMurid)} (Nilai: ${h.nilaiAkhir}) — [${escapeHtml(sesiTxt)}]</option>`;
+      }).join('');
       const soalMapel = d.soalList.filter(s => s.mapel === mapel).sort((a, b) => a.no - b.no);
 
       let ljmDocHtml = '<div style="text-align:center; padding:24px; color:var(--muted);">Belum ada murid yang menyelesaikan asesmen pada mata pelajaran ini.</div>';
@@ -7061,8 +7750,9 @@
             </div>
 
             <table class="receipt-table" style="margin-top:0;">
-              <tr><td>Nama Peserta</td><td>${escapeHtml(selectedHasil.namaMurid)} (Absen: ${escapeHtml(selectedHasil.noAbsen)})</td></tr>
+              <tr><td>Nama Peserta</td><td>${escapeHtml(selectedHasil.namaMurid)} (Absen: ${escapeHtml(selectedHasil.noAbsen)}) ${buildBadgeSesiUjianProktor(selectedHasil)}</td></tr>
               <tr><td>Mata Pelajaran</td><td>${escapeHtml(selectedHasil.mapel)}</td></tr>
+              <tr><td>Sesi Asesmen</td><td>${buildBadgeSesiUjianProktor(selectedHasil)}</td></tr>
               <tr><td>Waktu Selesai / Durasi</td><td>${escapeHtml(formatTimestampIndonesia(selectedHasil.timestamp))} (${selectedHasil.durasiMenit} menit)</td></tr>
               ${barisNilaiHeader}
             </table>
@@ -7075,6 +7765,7 @@
         <div class="card" style="margin-bottom:14px;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              ${buildSelectFilterSesiProktor('renderTabLjm()')}
               <select class="form-control" style="width:auto; min-width:240px;" onchange="proctorState.selectedLjmAbsen=this.value; renderTabLjm();">
                 ${optsMurid || '<option value="">Belum ada peserta selesai</option>'}
               </select>
@@ -7095,9 +7786,9 @@
       renderMatematikaContainer('proctorContentContainer');
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 4: HASIL KOREKSI JAWABAN & KOREKSI MANUAL URAIAN GURU (TAHAP B)
-    // ---------------------------------------------------------
+    // =========================================================
     function getStatusKontrolPenilaian(h) {
       const hasManual = (h.skorUraianGuru !== '' && h.skorUraianGuru !== null && !isNaN(Number(h.skorUraianGuru))) ||
         h.statusKoreksi === 'Dikoreksi Manual Guru';
@@ -7119,9 +7810,9 @@
     function renderTabKoreksi() {
       const d = proctorState.data;
       const mapel = proctorState.selectedMapel;
-      const hasilSelesai = d.hasilList
-        .filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF')
-        .sort((a, b) => Number(a.noAbsen) - Number(b.noAbsen));
+      const hasilSelesaiAll = d.hasilList
+        .filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+      const hasilSelesai = filterHasilBySesiProktor(hasilSelesaiAll);
 
       const soalMapel = d.soalList.filter(s => s.mapel === mapel).sort((a, b) => a.no - b.no);
       const totalMaksUraian = soalMapel
@@ -7141,11 +7832,17 @@
         const saranUraianInfo = totalMaksUraian > 0
           ? `<strong>${h.saranUraian}</strong> <span style="font-size:0.78rem; color:var(--muted);">/ ${totalMaksUraian}</span>`
           : `<strong>${h.saranUraian}</strong>`;
+        const ljmTargetKey = escapeJsAttr(String(h.rowIndex || h.noAbsen));
 
         return `
           <tr>
             <td><strong>${escapeHtml(h.noAbsen)}</strong></td>
-            <td>${escapeHtml(h.namaMurid)}</td>
+            <td>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span>${escapeHtml(h.namaMurid)}</span>
+                ${buildBadgeSesiUjianProktor(h)}
+              </div>
+            </td>
             <td>${h.skorObyektif}</td>
             <td>${saranUraianInfo}</td>
             <td>${
@@ -7159,7 +7856,7 @@
             <td>${badgeKontrol}${subKet}</td>
             <td class="no-print" style="white-space:nowrap;">
               <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalDetailKoreksi(${h.rowIndex})" title="Buka Detail Jawaban & Koreksi Manual Guru">🔍 Detail</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="bukaLjmMurid('${escapeHtml(h.noAbsen)}')" title="Buka Lembar Jawab Murid">📄 LJM</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="bukaLjmMurid('${ljmTargetKey}')" title="Buka Lembar Jawab Murid">📄 LJM</button>
             </td>
           </tr>`;
       }).join('');
@@ -7170,10 +7867,11 @@
             <div>
               <h3 style="margin:0; font-size:1.05rem;">Rekap Hasil Koreksi Jawaban — ${escapeHtml(mapel || '')}</h3>
               <div style="font-size:0.82rem; color:var(--muted);">
-                KKTP: <strong>${d.config.KKTP || 76}</strong> • Formula Nilai Akhir: <code>(Total Poin Diperoleh / Total Poin Maksimal) × 100</code>.
+                KKTP: <strong>${d.config.KKTP || 76}</strong> • Menampilkan <strong>${hasilSelesai.length}</strong> data hasil • Formula Nilai Akhir: <code>(Total Poin Diperoleh / Total Poin Maksimal) × 100</code>.
               </div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;" class="no-print">
+              ${buildSelectFilterSesiProktor('renderTabKoreksi()')}
               <button type="button" class="btn btn-success btn-sm" onclick="jalankanKalkulasiUlangSemua()" ${hasilSelesai.length === 0 ? 'disabled' : ''}>
                 🔄 Kalkulasi &amp; Koreksi Ulang Semua (Pasca Ubah Kunci)
               </button>
@@ -7338,9 +8036,9 @@
 
     // Pengisian Uraian Guru dilakukan eksklusif melalui Modal Detail per butir soal
 
-    // ---------------------------------------------------------
+    // =========================================================
     // MODAL DETAIL & KOREKSI MANUAL GURU PER BUTIR ISIAN/URAIAN
-    // ---------------------------------------------------------
+    // =========================================================
     function bukaModalDetailKoreksi(rowIndex) {
       const d = proctorState.data;
       if (!d) return;
@@ -7562,19 +8260,29 @@
         });
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 5: ANALISIS NILAI & ANALISIS BUTIR SOAL
-    // ---------------------------------------------------------
+    // =========================================================
     function renderTabAnalisis() {
       const d = proctorState.data;
       const mapel = proctorState.selectedMapel;
       const kktp = Number(d.config.KKTP || 76);
-      const hasilSelesai = d.hasilList.filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+      const hasilSelesaiAll = d.hasilList.filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+      const hasilSelesai = filterHasilBySesiProktor(hasilSelesaiAll);
       const soalMapel = d.soalList.filter(s => s.mapel === mapel).sort((a, b) => a.no - b.no);
 
-      if (hasilSelesai.length === 0) {
+      if (hasilSelesaiAll.length === 0) {
         document.getElementById('proctorContentContainer').innerHTML =
           '<div class="card" style="text-align:center; padding:28px;">Belum ada data nilai selesai untuk dianalisis pada mata pelajaran <strong>' + escapeHtml(mapel) + '</strong>.</div>';
+        return;
+      }
+
+      if (hasilSelesai.length === 0) {
+        document.getElementById('proctorContentContainer').innerHTML = `
+          <div class="card" style="text-align:center; padding:28px;">
+            <div style="margin-bottom:12px;">${buildSelectFilterSesiProktor('renderTabAnalisis()')}</div>
+            <div>Tidak ada data nilai selesai untuk filter sesi yang dipilih pada mata pelajaran <strong>${escapeHtml(mapel)}</strong>.</div>
+          </div>`;
         return;
       }
 
@@ -7613,14 +8321,33 @@
           </tr>`;
       }).join('');
 
+      const daftarPesertaAnalisisRows = hasilSelesai.map(h => {
+        const isTuntas = Number(h.nilaiAkhir || 0) >= kktp;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(h.noAbsen)}</strong></td>
+            <td>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span>${escapeHtml(h.namaMurid)}</span>
+                ${buildBadgeSesiUjianProktor(h)}
+              </div>
+            </td>
+            <td><strong>${h.nilaiAkhir}</strong></td>
+            <td>${isTuntas ? '<span class="badge badge-online">✔ Tuntas</span>' : '<span class="badge badge-offline">⚠ Remedial</span>'}</td>
+          </tr>`;
+      }).join('');
+
       document.getElementById('proctorContentContainer').innerHTML = `
         <div class="card" id="analisisPrintArea">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
             <div>
               <h3 style="margin:0; font-size:1.05rem;">Laporan Analisis Nilai &amp; Butir Soal — ${escapeHtml(mapel)}</h3>
-              <div style="font-size:0.82rem; color:var(--muted);">Berdasarkan ${hasilSelesai.length} peserta selesai • KKTP: ${kktp}</div>
+              <div style="font-size:0.82rem; color:var(--muted);">Berdasarkan <strong>${hasilSelesai.length}</strong> data hasil selesai • KKTP: ${kktp}</div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm no-print" onclick="cetakDokumenPdf('analisisPrintArea', 'LAPORAN ANALISIS NILAI & BUTIR SOAL — ${escapeHtml(mapel)}')">🖨 Ekspor PDF Analisis</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;" class="no-print">
+              ${buildSelectFilterSesiProktor('renderTabAnalisis()')}
+              <button type="button" class="btn btn-primary btn-sm" onclick="cetakDokumenPdf('analisisPrintArea', 'LAPORAN ANALISIS NILAI & BUTIR SOAL — ${escapeHtml(mapel)}')">🖨 Ekspor PDF Analisis</button>
+            </div>
           </div>
 
           <div class="kpi-grid">
@@ -7630,8 +8357,8 @@
             <div class="kpi-box"><div class="kpi-label">Ketuntasan Klasikal</div><div class="kpi-val">${persenTuntas}% (${jmlTuntas}/${hasilSelesai.length})</div></div>
           </div>
 
-          <h4 style="margin:14px 0 8px;">Analisis Daya Serap Per Butir Soal</h4>
-          <div class="table-wrap">
+          <h4 style="margin:14px 0 8px;">1. Analisis Daya Serap Per Butir Soal</h4>
+          <div class="table-wrap" style="margin-bottom:18px;">
             <table class="data-table">
               <thead>
                 <tr>
@@ -7646,23 +8373,38 @@
               <tbody>${analisisButirRows}</tbody>
             </table>
           </div>
+
+          <h4 style="margin:14px 0 8px;">2. Rincian Nilai &amp; Sesi Peserta yang Dianalisis</h4>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Absen</th>
+                  <th>Nama Murid &amp; Sesi</th>
+                  <th>Nilai Akhir</th>
+                  <th>Ketuntasan</th>
+                </tr>
+              </thead>
+              <tbody>${daftarPesertaAnalisisRows}</tbody>
+            </table>
+          </div>
         </div>
       `;
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 6: PROGRAM TINDAK LANJUT (REMEDIAL & PENGAYAAN)
-    // ---------------------------------------------------------
+    // =========================================================
     function renderTabTindakLanjut() {
       const d = proctorState.data;
       const mapel = proctorState.selectedMapel;
       const kktp = Number(d.config.KKTP || 76);
-      const hasilSelesai = d.hasilList
-        .filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF')
-        .sort((a, b) => Number(a.noAbsen) - Number(b.noAbsen));
+      const hasilSelesaiAll = d.hasilList
+        .filter(h => h.mapel === mapel && h.status !== 'DRAFT_AKTIF');
+      const hasilSelesai = filterHasilBySesiProktor(hasilSelesaiAll);
       const soalMapel = d.soalList.filter(s => s.mapel === mapel).sort((a, b) => a.no - b.no);
 
-      if (hasilSelesai.length === 0) {
+      if (hasilSelesaiAll.length === 0) {
         document.getElementById('proctorContentContainer').innerHTML =
           '<div class="card" style="text-align:center; padding:28px;">Belum ada data hasil asesmen untuk menyusun program tindak lanjut.</div>';
         return;
@@ -7685,7 +8427,12 @@
         return `
           <tr>
             <td><strong>${escapeHtml(h.noAbsen)}</strong></td>
-            <td>${escapeHtml(h.namaMurid)}</td>
+            <td>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span>${escapeHtml(h.namaMurid)}</span>
+                ${buildBadgeSesiUjianProktor(h)}
+              </div>
+            </td>
             <td><strong style="color:var(--danger);">${h.nilaiAkhir}</strong> (Kurang ${selisih})</td>
             <td>${soalSalah.length > 0 ? soalSalah.join(', ') : '-'}</td>
             <td>${bentukLayanan}</td>
@@ -7695,7 +8442,12 @@
       const pengayaanRows = pengayaanList.map(h => `
         <tr>
           <td><strong>${escapeHtml(h.noAbsen)}</strong></td>
-          <td>${escapeHtml(h.namaMurid)}</td>
+          <td>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+              <span>${escapeHtml(h.namaMurid)}</span>
+              ${buildBadgeSesiUjianProktor(h)}
+            </div>
+          </td>
           <td><strong style="color:var(--success);">${h.nilaiAkhir}</strong></td>
           <td>Eksplorasi Soal HOTS / Tutor Sebaya bagi Kelompok Remedial</td>
         </tr>
@@ -7706,9 +8458,12 @@
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
             <div>
               <h3 style="margin:0; font-size:1.05rem;">Program Tindak Lanjut Asesmen — ${escapeHtml(mapel)}</h3>
-              <div style="font-size:0.82rem; color:var(--muted);">Acuan Ketuntasan (KKTP): <strong>${kktp}</strong></div>
+              <div style="font-size:0.82rem; color:var(--muted);">Acuan Ketuntasan (KKTP): <strong>${kktp}</strong> • Menampilkan <strong>${hasilSelesai.length}</strong> data hasil</div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm no-print" onclick="cetakDokumenPdf('tindakLanjutPrintArea', 'PROGRAM TINDAK LANJUT (REMEDIAL & PENGAYAAN) — ${escapeHtml(mapel)}')">🖨 Ekspor PDF Tindak Lanjut</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;" class="no-print">
+              ${buildSelectFilterSesiProktor('renderTabTindakLanjut()')}
+              <button type="button" class="btn btn-primary btn-sm" onclick="cetakDokumenPdf('tindakLanjutPrintArea', 'PROGRAM TINDAK LANJUT (REMEDIAL & PENGAYAAN) — ${escapeHtml(mapel)}')">🖨 Ekspor PDF Tindak Lanjut</button>
+            </div>
           </div>
 
           <h4 style="margin:8px 0; color:#b91c1c;">1. Kelompok Perbaikan / Remedial (${remedialList.length} Murid)</h4>
@@ -7745,9 +8500,9 @@
       `;
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 7: MANAJEMEN PESERTA & CETAK KARTU LOGIN
-    // ---------------------------------------------------------
+    // =========================================================
     function renderTabPeserta() {
       const d = proctorState.data;
       const rowsHtml = (d.muridList || []).map(m => {
@@ -7904,9 +8659,9 @@
       setTimeout(() => window.print(), 250);
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // TAB 8: PENGATURAN APLIKASI & IDENTITAS SEKOLAH (PENGATURAN_UJIAN)
-    // ---------------------------------------------------------
+    // =========================================================
     function renderTabPengaturan() {
       const c = proctorState.data.config;
       pendingBrandingUploads = { logo: null, favicon: null };
@@ -8216,9 +8971,9 @@
         .saveProctorConfig(payloadConfig);
     }
 
-    // ---------------------------------------------------------
+    // =========================================================
     // UTILITAS EKSPOR / CETAK PDF BER-KOP RESMI SEKOLAH
-    // ---------------------------------------------------------
+    // =========================================================
     function cetakDokumenPdf(elementId, customTitle) {
       const srcEl = document.getElementById(elementId);
       if (!srcEl) return;
