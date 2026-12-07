@@ -2966,16 +2966,6 @@
 
     const PROCTOR_HASIL_TABS = ['ljm', 'koreksi', 'analisis', 'tindaklanjut'];
 
-    function buildBadgeSesiUjianProktor(item) {
-      const sesiLabel = String((item && item.sesiUjian) || 'Ujian Utama').trim();
-      const sesiKode = Number((item && item.sesiKode) || 0);
-      const isPerbaikan = sesiKode > 0 || /^perbaikan/i.test(sesiLabel);
-      if (isPerbaikan) {
-        return `<span data-sesi-badge="1" data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:800; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
-      }
-      return `<span data-sesi-badge="1" data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
-    }
-
     function injectSessionBadgesInProctorContainer() {
       const tab = proctorState.activeTab;
       // Tab koreksi merender badge sesinya sendiri secara langsung
@@ -3601,6 +3591,131 @@
         if (rekapUiState.statusFilter === 'TUNTAS') return r.statusKode === 'TUNTAS_SEMUA' || r.statusKode === 'TUNTAS_SEBAGIAN';
         return true;
       });
+    }
+
+    function onInputManualJadiRekapNilai(noAbsen, mapelNama, inputEl) {
+      const rawStr = String(inputEl.value || '').trim();
+      let parsedVal = null;
+
+      if (rawStr !== '') {
+        let num = Number(rawStr);
+        if (!isNaN(num)) {
+          if (num < 0) { num = 0; inputEl.value = '0'; }
+          if (num > 100) { num = 100; inputEl.value = '100'; }
+          parsedVal = roundNilai1Desimal(num);
+        }
+      }
+
+      if (!rekapUiState.manualJadiDraft) {
+        rekapUiState.manualJadiDraft = {};
+      }
+      if (!rekapUiState.manualJadiDraft[noAbsen]) {
+        rekapUiState.manualJadiDraft[noAbsen] = {};
+      }
+      rekapUiState.manualJadiDraft[noAbsen][mapelNama] = parsedVal;
+      rekapUiState.hasUnsavedChanges = true;
+      inputEl.classList.toggle('has-val', parsedVal !== null);
+
+      const matriks = hitungMatriksRekapNilaiOlahan();
+      const rowData = matriks.muridRows.find(x => String(x.noAbsen) === String(noAbsen));
+      if (!rowData) return;
+
+      const cInfo = rowData.nilaiByMapel[mapelNama] || {};
+      inputEl.classList.toggle('is-remedial', cInfo.jadi !== null && !cInfo.tuntas);
+      inputEl.classList.toggle('is-tuntas', cInfo.jadi !== null && cInfo.tuntas);
+
+      const safeAbsen = CSS.escape(String(noAbsen));
+      const cellJmlEl = document.querySelector(`[data-rekap-jml="${safeAbsen}"]`);
+      if (cellJmlEl) {
+        cellJmlEl.textContent = rowData.mapelTerisi > 0 ? rowData.jumlahOlahan.toFixed(1) : '-';
+      }
+
+      const cellAvgEl = document.querySelector(`[data-rekap-avg="${safeAbsen}"]`);
+      if (cellAvgEl) {
+        cellAvgEl.textContent = rowData.rataRata !== null ? rowData.rataRata.toFixed(1) : '-';
+      }
+
+      const cellStatEl = document.querySelector(`[data-rekap-stat="${safeAbsen}"]`);
+      if (cellStatEl) {
+        cellStatEl.innerHTML = buildBadgeStatusKetuntasanRekap(rowData);
+      }
+
+      (matriks.mapelList || []).forEach(mp => {
+        const st = matriks.statistikPerMapel[mp.nama] || {};
+        const fJadiEl = document.querySelector(`[data-rekap-foot-jadi="${CSS.escape(mp.nama)}"]`);
+        if (fJadiEl) {
+          fJadiEl.textContent = st.rataRataJadi !== null ? st.rataRataJadi.toFixed(1) : '-';
+        }
+      });
+
+      const unsavedBadge = document.getElementById('rekapUnsavedBadge');
+      if (unsavedBadge) unsavedBadge.style.display = 'inline-flex';
+    }
+
+    function buildBadgeStatusKetuntasanRekap(rowData) {
+      if (rowData.statusKode === 'TUNTAS_SEMUA') {
+        return `<span class="badge badge-online" title="Semua mata pelajaran mencapai KKTP">✔ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
+      }
+      if (rowData.statusKode === 'TUNTAS_SEBAGIAN') {
+        return `<span class="badge badge-info" title="Semua mapel yang sudah diikuti tuntas">◐ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
+      }
+      if (rowData.statusKode === 'REMEDIAL') {
+        const detailMapel = (rowData.belumTuntasList || []).join(', ');
+        return `<span class="badge badge-offline" title="Mapel belum tuntas: ${escapeHtml(detailMapel)}">⚠ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
+      }
+      return `<span class="badge" style="background:#f1f5f9; color:#64748b;">— Belum Ada Nilai</span>`;
+    }
+
+    function simpanRekapNilaiOlahanKeServer() {
+      if (rekapUiState.saving) return;
+      rekapUiState.saving = true;
+      renderTabRekapNilai();
+
+      const payload = {
+        kktp: rekapUiState.kktp,
+        modeAturan: rekapUiState.modeAturan,
+        perbaikanByAbsen: rekapUiState.perbaikanDraft,
+        manualJadiByAbsen: rekapUiState.manualJadiDraft || {}
+      };
+
+      google.script.run
+        .withSuccessHandler(res => {
+          rekapUiState.saving = false;
+          if (!res || !res.success) {
+            renderTabRekapNilai();
+            bukaDialogCbt({
+              type: 'error',
+              title: 'Gagal Menyimpan Olahan Nilai',
+              message: (res && res.message) ? res.message : 'Terjadi kendala saat menyimpan ke sheet Rekap_Nilai_Olahan.',
+              confirmText: 'Tutup'
+            });
+            return;
+          }
+
+          rekapUiState.hasUnsavedChanges = false;
+          rekapUiState.lastSavedInfo = res.lastSavedInfo || '';
+          rekapUiState.baseRows = res.rows || [];
+          hitungMatriksRekapNilaiOlahan();
+          renderTabRekapNilai();
+
+          bukaDialogCbt({
+            type: 'success',
+            title: 'Olahan Nilai Tersimpan',
+            message: 'Seluruh nilai perbaikan dan hasil nilai olahan lintas mata pelajaran berhasil disimpan ke sheet Rekap_Nilai_Olahan.',
+            confirmText: 'OK'
+          });
+        })
+        .withFailureHandler(err => {
+          rekapUiState.saving = false;
+          renderTabRekapNilai();
+          bukaDialogCbt({
+            type: 'error',
+            title: 'Gangguan Koneksi',
+            message: err.message,
+            confirmText: 'Tutup'
+          });
+        })
+        .saveRekapNilaiOlahan(payload);
     }
 
     function buildRekapNilaiTbodyHtml(matriks) {
