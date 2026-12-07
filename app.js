@@ -680,7 +680,56 @@
 
     function initLoginRemedialFilterUi() {
       const userEl = document.getElementById('inputUsername');
+      const pinEl = document.getElementById('inputPin');
+      const tokenEl = document.getElementById('inputToken');
       const selMapel = document.getElementById('inputMapel');
+
+      // Matikan total autofill & deteksi password manager khusus form login murid
+      const studentForm = (userEl && userEl.closest('form')) ||
+        (pinEl && pinEl.closest('form')) ||
+        (tokenEl && tokenEl.closest('form'));
+      if (studentForm) {
+        studentForm.setAttribute('autocomplete', 'off');
+        if (!studentForm.dataset.autofillBlocked) {
+          studentForm.dataset.autofillBlocked = '1';
+          studentForm.addEventListener('submit', ev => ev.preventDefault());
+        }
+      }
+
+      [userEl, pinEl, tokenEl].forEach(el => {
+        if (!el) return;
+        el.setAttribute('autocomplete', 'off');
+        el.setAttribute('autocorrect', 'off');
+        el.setAttribute('autocapitalize', 'off');
+        el.setAttribute('spellcheck', 'false');
+        el.setAttribute('name', 'field_' + Math.random().toString(36).slice(2));
+      });
+
+      if (pinEl) {
+        pinEl.setAttribute('type', 'text');
+        pinEl.dataset.pinMasked = '1';
+        pinEl.style.webkitTextSecurity = 'disc';
+        pinEl.style.setProperty('-webkit-text-security', 'disc');
+        pinEl.style.setProperty('text-security', 'disc');
+
+        const toggleBtn = pinEl.parentElement && pinEl.parentElement.querySelector('.btn-toggle-pin');
+        if (toggleBtn && !toggleBtn.dataset.customPinBound) {
+          toggleBtn.dataset.customPinBound = '1';
+          toggleBtn.removeAttribute('onclick');
+          toggleBtn.addEventListener('click', ev => {
+            ev.preventDefault();
+            const isMasked = pinEl.dataset.pinMasked !== '0';
+            const nextMask = isMasked ? 'none' : 'disc';
+            pinEl.dataset.pinMasked = isMasked ? '0' : '1';
+            pinEl.setAttribute('type', 'text');
+            pinEl.style.webkitTextSecurity = nextMask;
+            pinEl.style.setProperty('-webkit-text-security', nextMask);
+            pinEl.style.setProperty('text-security', nextMask);
+            toggleBtn.classList.toggle('active', isMasked);
+          });
+        }
+      }
+
       if (!userEl || !selMapel || selMapel.dataset.remedialHooked === '1') return;
       selMapel.dataset.remedialHooked = '1';
 
@@ -945,6 +994,45 @@
       }
     }
 
+    var proctoringCameraStream = null;
+    var proctoringHiddenVideo = null;
+    var snapshotCameraInterval = null;
+    var isSendingSnapshot = false;
+
+    async function mulaiKameraProctoringMurid() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        if (proctoringCameraStream && proctoringCameraStream.getVideoTracks().some(t => t.readyState === 'live')) {
+          return;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: 320, height: 240 },
+          audio: false
+        });
+        if (appState.phase !== 'IN_PROGRESS') {
+          stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          return;
+        }
+        proctoringCameraStream = stream;
+        if (!proctoringHiddenVideo) {
+          proctoringHiddenVideo = document.createElement('video');
+          proctoringHiddenVideo.muted = true;
+          proctoringHiddenVideo.playsInline = true;
+          proctoringHiddenVideo.setAttribute('playsinline', '');
+        }
+        proctoringHiddenVideo.srcObject = stream;
+        await proctoringHiddenVideo.play().catch(() => {});
+        setTimeout(() => {
+          if (appState.phase === 'IN_PROGRESS' && navigator.onLine) {
+            ambilDanKirimSnapshotKamera();
+          }
+        }, 2500);
+      } catch (err) {
+        // Tangani secara senyap jika perangkat tidak memiliki kamera atau izin ditolak
+        proctoringCameraStream = null;
+      }
+    }
+
     function mulaiMengerjakan() {
       appState.phase = 'IN_PROGRESS';
       simpanLokal();
@@ -1026,6 +1114,8 @@
       renderSoalAktif();
       mulaiTimer();
       mulaiAutosaveCloudLoop();
+      mulaiKameraProctoringMurid();
+      mulaiSnapshotKameraLoop();
     }
 
     // =========================================================
@@ -1061,6 +1151,63 @@
       const pill = document.getElementById('timerPill');
       if (s <= 300) pill.classList.add('danger');
       else pill.classList.remove('danger');
+    }
+
+    function mulaiSnapshotKameraLoop() {
+      clearInterval(snapshotCameraInterval);
+      snapshotCameraInterval = setInterval(() => {
+        if (appState.phase !== 'IN_PROGRESS') {
+          clearInterval(snapshotCameraInterval);
+          hentikanKameraProctoringMurid();
+          return;
+        }
+        if (navigator.onLine) {
+          ambilDanKirimSnapshotKamera();
+        }
+      }, 20000);
+    }
+
+    function ambilDanKirimSnapshotKamera() {
+      if (isSendingSnapshot || appState.phase !== 'IN_PROGRESS') return;
+      if (typeof google === 'undefined' || !google.script || !appState.student || !appState.exam) return;
+      if (!proctoringCameraStream || !proctoringHiddenVideo) return;
+
+      const tracks = proctoringCameraStream.getVideoTracks();
+      if (!tracks || tracks.length === 0 || tracks[0].readyState !== 'live') return;
+      if (proctoringHiddenVideo.readyState < 2) return;
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 240;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.drawImage(proctoringHiddenVideo, 0, 0, 320, 240);
+        const dataFotoBase64 = canvas.toDataURL('image/jpeg', 0.45);
+        if (!dataFotoBase64 || dataFotoBase64.length < 100) return;
+
+        isSendingSnapshot = true;
+        google.script.run
+          .withSuccessHandler(res => {
+            isSendingSnapshot = false;
+            if (res && res.pesanPengawas &&
+                String(res.pesanPengawas.statusPesan || res.pesanPengawas.status || 'BELUM_DIBALAS').trim().toUpperCase() === 'BELUM_DIBALAS' &&
+                String(res.pesanPengawas.isiPesan || res.pesanPengawas.pesan || '').trim() !== '') {
+              tampilkanModalPeringatanPengawasMurid(res.pesanPengawas);
+            }
+          })
+          .withFailureHandler(() => { isSendingSnapshot = false; })
+          .kirimSnapshotKameraMurid({
+            noAbsen: appState.student.noAbsen,
+            username: appState.student.username,
+            namaMurid: appState.student.nama,
+            mapel: appState.exam.mapel,
+            dataFotoBase64: dataFotoBase64
+          });
+      } catch (e) {
+        isSendingSnapshot = false;
+      }
     }
 
     function mulaiAutosaveCloudLoop() {
@@ -1110,9 +1257,134 @@
               confirmText: 'Selesai',
               onConfirm: () => muatUlangAplikasiGas(true)
             });
+            return;
+          }
+
+          const statusPesanSrv = String((res && res.pesanPengawas && (res.pesanPengawas.statusPesan || res.pesanPengawas.status)) || 'BELUM_DIBALAS').trim().toUpperCase();
+          if (res && res.pesanPengawas &&
+              statusPesanSrv === 'BELUM_DIBALAS' &&
+              String(res.pesanPengawas.isiPesan || res.pesanPengawas.pesan || '').trim() !== '') {
+            tampilkanModalPeringatanPengawasMurid(res.pesanPengawas);
           }
         })
         .simpanDraftJawaban(payload);
+    }
+
+    function tampilkanModalPeringatanPengawasMurid(pesanObj) {
+      if (appState.phase !== 'IN_PROGRESS') return;
+
+      const pengirim = String(pesanObj.pengirimGuru || pesanObj.pengirim || pesanObj.namaPengirim || 'Guru / Pengawas').trim();
+      const waktuKirim = String(pesanObj.waktuKirimWib || pesanObj.waktuKirim || pesanObj.jamKirim || pesanObj.timestamp || '-').trim();
+      const isiPesan = String(pesanObj.isiPesan || pesanObj.pesan || '').trim();
+      const msgKey = String(pesanObj.id || pesanObj.rowIndex || (waktuKirim + '|' + isiPesan));
+
+      let modal = document.getElementById('modalPeringatanPengawasMurid');
+      if (modal && modal.classList.contains('open') && modal.dataset.activeMsgKey === msgKey) {
+        return;
+      }
+
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modalPeringatanPengawasMurid';
+        modal.className = 'modal-backdrop';
+        modal.style.zIndex = '9999';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.addEventListener('click', ev => {
+          ev.stopPropagation();
+          ev.preventDefault();
+        });
+        document.body.appendChild(modal);
+      }
+
+      modal.dataset.activeMsgKey = msgKey;
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width:480px; border:2.5px solid #f59e0b; text-align:left; box-shadow:0 20px 45px rgba(15,23,42,0.35);">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; background:#fef3c7; color:#b45309; font-size:1.3rem;">⚠️</span>
+            <div>
+              <h3 style="margin:0; color:#92400e; font-size:1.05rem;">Pesan Peringatan dari Pengawas</h3>
+              <div id="mPeringatanMeta" style="font-size:0.78rem; color:#475569; margin-top:2px;"></div>
+            </div>
+          </div>
+
+          <div id="mPeringatanIsiBox" style="background:#fffbeb; border:1.5px solid #fcd34d; color:#1e293b; padding:12px 14px; border-radius:10px; font-size:0.94rem; font-weight:700; line-height:1.45; margin-bottom:14px; white-space:pre-wrap;"></div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label for="inputBalasanPesanPengawas" style="font-weight:800; color:#334155;">Balasan Anda (Wajib diisi untuk melanjutkan ujian) *</label>
+            <textarea id="inputBalasanPesanPengawas" class="form-control" rows="2" placeholder="Tulis Balasan Anda..."></textarea>
+          </div>
+
+          <div id="mPeringatanErrorBox" style="display:none; color:#991b1b; background:#fef2f2; border:1px solid #fca5a5; padding:7px 10px; border-radius:8px; font-size:0.8rem; font-weight:600; margin-bottom:10px;"></div>
+
+          <button type="button" class="btn btn-warning btn-block" id="btnKirimBalasanPengawasMurid" style="font-weight:800; padding:11px 14px;">
+            Kirim Balasan &amp; Lanjutkan Ujian
+          </button>
+        </div>
+      `;
+
+      document.getElementById('mPeringatanMeta').innerHTML =
+        `Pengirim: <strong>${escapeHtml(pengirim)}</strong> • Waktu: <strong>${escapeHtml(waktuKirim)} WIB</strong>`;
+      document.getElementById('mPeringatanIsiBox').textContent = isiPesan;
+
+      if (!window.__escGuardPesanPengawasAttached) {
+        window.__escGuardPesanPengawasAttached = true;
+        document.addEventListener('keydown', ev => {
+          const activeModal = document.getElementById('modalPeringatanPengawasMurid');
+          if (ev.key === 'Escape' && activeModal && activeModal.classList.contains('open')) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+          }
+        }, true);
+      }
+
+      const txtBalas = document.getElementById('inputBalasanPesanPengawas');
+      const errBox = document.getElementById('mPeringatanErrorBox');
+      const btnKirim = document.getElementById('btnKirimBalasanPengawasMurid');
+
+      btnKirim.onclick = () => {
+        const isiBalasan = String(txtBalas.value || '').trim();
+        if (!isiBalasan) {
+          errBox.textContent = '⚠️ Anda wajib menuliskan balasan terlebih dahulu sebelum melanjutkan ujian.';
+          errBox.style.display = 'block';
+          txtBalas.focus();
+          return;
+        }
+
+        errBox.style.display = 'none';
+        btnKirim.disabled = true;
+        btnKirim.textContent = 'Mengirim Balasan...';
+
+        google.script.run
+          .withSuccessHandler(resp => {
+            btnKirim.disabled = false;
+            btnKirim.textContent = 'Kirim Balasan & Lanjutkan Ujian';
+            if (resp && resp.success === false) {
+              errBox.textContent = '❌ ' + (resp.message || 'Gagal mengirim balasan. Coba lagi.');
+              errBox.style.display = 'block';
+              return;
+            }
+            modal.classList.remove('open');
+            modal.dataset.activeMsgKey = '';
+          })
+          .withFailureHandler(err => {
+            btnKirim.disabled = false;
+            btnKirim.textContent = 'Kirim Balasan & Lanjutkan Ujian';
+            errBox.textContent = '❌ Gagal terhubung ke server: ' + ((err && err.message) || 'Periksa koneksi internet.');
+            errBox.style.display = 'block';
+          })
+          .kirimBalasanMurid({
+            idPesan: pesanObj.id || pesanObj.rowIndex || '',
+            noAbsen: appState.student.noAbsen,
+            username: appState.student.username,
+            namaMurid: appState.student.nama,
+            mapel: appState.exam.mapel,
+            isiBalasan: isiBalasan
+          });
+      };
+
+      modal.classList.add('open');
+      setTimeout(() => { if (txtBalas) txtBalas.focus(); }, 100);
     }
 
     // =========================================================
@@ -2476,7 +2748,29 @@
       }
     }
 
+    function hentikanKameraProctoringMurid() {
+      clearInterval(snapshotCameraInterval);
+      snapshotCameraInterval = null;
+      isSendingSnapshot = false;
+      if (proctoringHiddenVideo) {
+        try {
+          proctoringHiddenVideo.pause();
+          proctoringHiddenVideo.srcObject = null;
+        } catch (e) {}
+        proctoringHiddenVideo = null;
+      }
+      if (proctoringCameraStream) {
+        try {
+          proctoringCameraStream.getTracks().forEach(track => {
+            try { track.stop(); } catch (e) {}
+          });
+        } catch (e) {}
+        proctoringCameraStream = null;
+      }
+    }
+
     function tanganiWaktuHabis() {
+      hentikanKameraProctoringMurid();
       bukaDialogCbt({
         type: 'timeout',
         title: 'Waktu Ujian Habis!',
@@ -2492,6 +2786,7 @@
     function prosesKirimKeServer(isManualRetry) {
       clearInterval(timerInterval);
       clearInterval(cloudSyncInterval);
+      hentikanKameraProctoringMurid();
 
       appState.phase = 'PENDING_SUBMIT';
       simpanLokal();
@@ -2909,8 +3204,59 @@
         .loginProktor(creds);
     }
 
+    function terapkanPembatasanMenuRoleProktor() {
+      const loginRole = String((proctorState.proctor && proctorState.proctor.loginRole) || 'admin').trim().toLowerCase();
+      const isGuru = loginRole === 'guru';
+      const hiddenTabsForGuru = ['jadwal', 'peserta', 'tarafserap', 'pengaturan'];
+
+      document.querySelectorAll('.proctor-tab-btn').forEach(btn => {
+        const tabName = String(btn.getAttribute('data-tab') || '').trim();
+        const shouldHide = isGuru && hiddenTabsForGuru.includes(tabName);
+        btn.style.display = shouldHide ? 'none' : '';
+      });
+
+      // Sembunyikan grup/judul kategori sidebar jika seluruh tombol di dalamnya tersembunyi
+      document.querySelectorAll('.proctor-nav-group, .sidebar-nav-group, [data-sidebar-group]').forEach(groupEl => {
+        const btns = Array.from(groupEl.querySelectorAll('.proctor-tab-btn'));
+        if (btns.length > 0) {
+          groupEl.style.display = btns.every(b => b.style.display === 'none') ? 'none' : '';
+        }
+      });
+
+      document.querySelectorAll('.proctor-nav-group-label, .proctor-sidebar-title, .sidebar-category, .nav-section-title, [data-sidebar-category]').forEach(titleEl => {
+        let next = titleEl.nextElementSibling;
+        let hasAnyBtn = false;
+        let hasVisibleBtn = false;
+        while (next && !next.matches('.proctor-nav-group-label, .proctor-sidebar-title, .sidebar-category, .nav-section-title, [data-sidebar-category], .proctor-nav-divider')) {
+          if (next.matches('.proctor-tab-btn')) {
+            hasAnyBtn = true;
+            if (next.style.display !== 'none') hasVisibleBtn = true;
+          } else {
+            const innerBtns = Array.from(next.querySelectorAll('.proctor-tab-btn'));
+            if (innerBtns.length > 0) {
+              hasAnyBtn = true;
+              if (innerBtns.some(b => b.style.display !== 'none')) hasVisibleBtn = true;
+            }
+          }
+          next = next.nextElementSibling;
+        }
+        if (hasAnyBtn) {
+          titleEl.style.display = hasVisibleBtn ? '' : 'none';
+        }
+      });
+
+      if (isGuru && hiddenTabsForGuru.includes(proctorState.activeTab)) {
+        proctorState.activeTab = 'monitor';
+        document.querySelectorAll('.proctor-tab-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === 'monitor');
+        });
+        syncProctorContextFilterVisibility('monitor');
+      }
+    }
+
     function renderProctorIdentityStack() {
       if (!proctorState.proctor) return;
+      terapkanPembatasanMenuRoleProktor();
       const nameEl = document.getElementById('proctorNameText');
       const roleEl = document.getElementById('proctorRoleText');
       if (nameEl) nameEl.textContent = proctorState.proctor.nama || 'Proktor Utama';
@@ -3095,6 +3441,7 @@
       setScreen('screenProctor');
       document.getElementById('hudExamTitle').textContent = 'Panel Proktor & Guru';
       initProctorSidebarState();
+      terapkanPembatasanMenuRoleProktor();
       syncProctorContextFilterVisibility(proctorState.activeTab);
       renderProctorIdentityStack();
       muatDataProktor(false, false);
@@ -3194,7 +3541,10 @@
             box.innerHTML = '<div class="card" style="color:var(--danger);">Gagal memuat data: ' + escapeHtml(err.message) + '</div>';
           }
         })
-        .getProctorDashboardData();
+        .getProctorDashboardData({
+          loginRole: String((proctorState.proctor && proctorState.proctor.loginRole) || 'admin').trim().toLowerCase(),
+          nip: String((proctorState.proctor && proctorState.proctor.username) || '').trim()
+        });
     }
 
     function onProctorMapelChange() {
@@ -3207,6 +3557,10 @@
     }
 
     function switchProctorTab(tabName) {
+      const loginRole = String((proctorState.proctor && proctorState.proctor.loginRole) || 'admin').trim().toLowerCase();
+      if (loginRole === 'guru' && ['jadwal', 'peserta', 'tarafserap', 'pengaturan'].includes(tabName)) {
+        tabName = 'monitor';
+      }
       proctorState.activeTab = tabName;
       tutupProctorGridCallout(true);
       document.querySelectorAll('.proctor-tab-btn').forEach(b => {
@@ -3541,7 +3895,10 @@
             renderTabRekapNilai();
           }
         })
-        .getRekapNilaiOlahanData();
+        .getRekapNilaiOlahanData({
+          loginRole: String((proctorState.proctor && proctorState.proctor.loginRole) || 'admin').trim().toLowerCase(),
+          nip: String((proctorState.proctor && proctorState.proctor.username) || '').trim()
+        });
     }
 
     function sinkronkanNilaiMurniRekapNilai() {
@@ -5294,9 +5651,45 @@
           if (rec.status === 'DRAFT_AKTIF') {
             jmlMengerjakan++;
             statusBadge = '<span class="badge badge-abk">⏳ Sedang Mengerjakan</span>';
+
+            const pesanList = Array.isArray(d.pesanPengawasList) ? d.pesanPengawasList : [];
+            const riwayatPesan = pesanList.filter(p => {
+              const matchUser = (String(p.noAbsen || '').trim() === keyAbsen) ||
+                (m.username && String(p.username || '').trim().toLowerCase() === String(m.username).trim().toLowerCase());
+              const matchMapel = !p.mapel || String(p.mapel || '').trim().toLowerCase() === recMapel.toLowerCase();
+              return matchUser && matchMapel;
+            });
+            const lastPesan = riwayatPesan.length > 0 ? riwayatPesan[riwayatPesan.length - 1] : null;
+
+            let pesanStatusHtml = '';
+            if (lastPesan) {
+              const statusPesan = String(lastPesan.statusPesan || lastPesan.status || '').trim().toUpperCase();
+              const isiBalas = String(lastPesan.isiBalasan || lastPesan.balasan || '').trim();
+              const jamBalas = String(lastPesan.waktuBalasWib || lastPesan.waktuBalas || lastPesan.jamBalas || '').trim();
+              if (statusPesan === 'SUDAH_DIBALAS' || statusPesan === 'DIBALAS' || isiBalas !== '') {
+                pesanStatusHtml = `
+                  <div style="margin-top:5px; white-space:normal; max-width:250px;">
+                    <span class="badge badge-online" style="display:inline-block; text-align:left; white-space:normal; line-height:1.35;">
+                      ✔ Dibalas: "${escapeHtml(isiBalas)}"${jamBalas ? ' (' + escapeHtml(jamBalas) + ' WIB)' : ''}
+                    </span>
+                  </div>`;
+              } else {
+                pesanStatusHtml = `
+                  <div style="margin-top:5px;">
+                    <span class="badge badge-abk" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b;">
+                      ⏳ Menunggu Balasan
+                    </span>
+                  </div>`;
+              }
+            }
+
             aksiHtml = `
-              <button type="button" class="btn btn-success btn-sm" onclick="aksiPaksaKumpulkan('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">✔ Paksa Kumpulkan</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="aksiResetMurid('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">↻ Reset</button>
+              <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="bukaModalKirimPesanPengawas('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.username || '')}','${escapeJsAttr(m.nama)}')">💬 Kirim Pesan</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="aksiPaksaKumpulkan('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">✔ Paksa Kumpulkan</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="aksiResetMurid('${safeMapel}','${safeAbsen}','${escapeJsAttr(m.nama)}')">↻ Reset</button>
+              </div>
+              ${pesanStatusHtml}
             `;
           } else {
             jmlSelesai++;
@@ -5422,6 +5815,8 @@
             </table>
           </div>
         </div>
+
+        ${buildPanelCctvBerkalaMonitor(d, aktifByAbsen)}
       `;
       updateTampilanCountdownToken();
 
@@ -5579,6 +5974,195 @@
             .proctorForceSubmitDraft({ mapel: mapel, noAbsen: noAbsen });
         }
       });
+    }
+
+    function toggleTampilanCctvMonitor() {
+      if (typeof proctorState.cctvActive !== 'boolean') {
+        proctorState.cctvActive = true;
+      }
+      proctorState.cctvActive = !proctorState.cctvActive;
+      renderTabMonitor();
+    }
+
+    function buildPanelCctvBerkalaMonitor(d, aktifByAbsen) {
+      const cctvAktif = proctorState.cctvActive !== false;
+      const rawCctvList = Array.isArray(d.cctvList) ? d.cctvList : [];
+
+      const activeDraftKeys = new Set();
+      Object.keys(aktifByAbsen || {}).forEach(absKey => {
+        (aktifByAbsen[absKey] || []).forEach(rec => {
+          if (String(rec.status || '').trim().toUpperCase() === 'DRAFT_AKTIF') {
+            activeDraftKeys.add(String(absKey).trim());
+            if (rec.username) activeDraftKeys.add(String(rec.username).trim().toLowerCase());
+          }
+        });
+      });
+
+      const filteredCctv = rawCctvList.filter(item => {
+        const abs = String(item.noAbsen || '').trim();
+        const usr = String(item.username || '').trim().toLowerCase();
+        return (abs && activeDraftKeys.has(abs)) || (usr && activeDraftKeys.has(usr));
+      });
+
+      const toggleBtnHtml = cctvAktif
+        ? `<button type="button" class="btn btn-warning btn-sm" onclick="toggleTampilanCctvMonitor()">⏸ Jeda Tampilan CCTV</button>`
+        : `<button type="button" class="btn btn-primary btn-sm" onclick="toggleTampilanCctvMonitor()">▶ Aktifkan Tampilan CCTV</button>`;
+
+      let bodyCctvHtml = '';
+      if (!cctvAktif) {
+        bodyCctvHtml = `
+          <div style="padding:18px; border-radius:10px; background:#f8fafc; border:1.5px dashed #cbd5e1; text-align:center; color:#475569; font-size:0.86rem;">
+            ⏸ <strong>Tampilan CCTV Dijeda.</strong> Klik tombol <em>Aktifkan Tampilan CCTV</em> di kanan atas untuk menampilkan tangkapan kamera peserta secara berkala.
+          </div>`;
+      } else if (filteredCctv.length === 0) {
+        bodyCctvHtml = `
+          <div style="padding:18px; border-radius:10px; background:#f8fafc; border:1.5px dashed #cbd5e1; text-align:center; color:#64748b; font-size:0.86rem;">
+            📷 Belum ada tangkapan kamera dari peserta yang sedang mengerjakan saat ini.
+          </div>`;
+      } else {
+        const cardsHtml = filteredCctv.map(cam => {
+          const rawImg = String(cam.dataFotoBase64 || cam.fotoUrl || cam.snapshot || '').trim();
+          const imgSrc = rawImg.startsWith('data:image') || rawImg.startsWith('http')
+            ? rawImg
+            : (rawImg ? 'data:image/jpeg;base64,' + rawImg : '');
+          const jamTangkap = String(cam.waktuWib || cam.jamTangkap || cam.waktu || cam.timestamp || '-').trim();
+
+          return `
+            <div style="border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; background:#ffffff; box-shadow:0 1px 3px rgba(15,23,42,0.06);">
+              <div style="background:#0f172a; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                ${imgSrc
+                  ? `<img src="${escapeHtml(imgSrc)}" alt="CCTV ${escapeHtml(cam.namaMurid || '')}" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy" />`
+                  : `<span style="color:#94a3b8; font-size:0.78rem;">Tidak ada gambar</span>`}
+              </div>
+              <div style="padding:9px 10px;">
+                <div style="font-weight:800; font-size:0.84rem; color:var(--primary-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(cam.namaMurid || '')}">
+                  #${escapeHtml(cam.noAbsen || '-')} • ${escapeHtml(cam.namaMurid || 'Peserta')}
+                </div>
+                <div style="font-size:0.76rem; color:#334155; font-weight:600; margin-top:2px;">
+                  📚 ${escapeHtml(cam.mapel || '-')}
+                </div>
+                <div style="font-size:0.72rem; color:#15803d; font-weight:700; margin-top:3px;">
+                  🕒 ${escapeHtml(jamTangkap)} WIB
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        bodyCctvHtml = `
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(195px, 1fr)); gap:12px;">
+            ${cardsHtml}
+          </div>`;
+      }
+
+      return `
+        <div class="card" style="margin-top:16px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:1rem;">📹 Pemantauan Kamera Peserta (CCTV Berkala)</h3>
+              <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">
+                Snapshot kamera depan peserta diperbarui otomatis setiap 20 detik selama ujian berlangsung.
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="badge ${cctvAktif ? 'badge-online' : ''}" style="${cctvAktif ? '' : 'background:#e2e8f0; color:#475569;'}">
+                ${cctvAktif ? '● Aktif (' + filteredCctv.length + ' Kamera)' : '⏸ Dijeda'}
+              </span>
+              ${toggleBtnHtml}
+            </div>
+          </div>
+          ${bodyCctvHtml}
+        </div>`;
+    }
+
+    function bukaModalKirimPesanPengawas(mapel, noAbsen, username, namaMurid) {
+      let modal = document.getElementById('modalKirimPesanPengawas');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modalKirimPesanPengawas';
+        modal.className = 'modal-backdrop';
+        modal.innerHTML = `
+          <div class="modal-card" style="max-width:480px; text-align:left;">
+            <h3 style="margin:0 0 4px; color:var(--primary-dark);">💬 Kirim Pesan Peringatan ke Peserta</h3>
+            <p id="pesanPengawasTargetInfo" style="margin:0 0 12px; font-size:0.84rem; color:var(--muted);"></p>
+            <div class="form-group">
+              <label for="inputIsiPesanPengawas">Isi Pesan Peringatan *</label>
+              <textarea id="inputIsiPesanPengawas" class="form-control" rows="3" placeholder="Contoh: Harap tetap fokus pada layar ujian dan jangan berpindah tab browser..."></textarea>
+            </div>
+            <div id="pesanPengawasErrorBox" style="display:none; color:#991b1b; background:#fef2f2; border:1px solid #fca5a5; padding:7px 10px; border-radius:8px; font-size:0.8rem; font-weight:600; margin-bottom:10px;"></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-outline" id="btnBatalKirimPesanPengawas" onclick="tutupModalKirimPesanPengawas()">Batal</button>
+              <button type="button" class="btn btn-primary" id="btnSubmitKirimPesanPengawas">Kirim Pesan</button>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+      }
+
+      const infoEl = document.getElementById('pesanPengawasTargetInfo');
+      const txtEl = document.getElementById('inputIsiPesanPengawas');
+      const errEl = document.getElementById('pesanPengawasErrorBox');
+      const btnSubmit = document.getElementById('btnSubmitKirimPesanPengawas');
+
+      if (infoEl) {
+        infoEl.innerHTML = `Tujuan: <strong>#${escapeHtml(noAbsen)} — ${escapeHtml(namaMurid)}</strong> • Mapel: <strong>${escapeHtml(mapel)}</strong>`;
+      }
+      if (txtEl) txtEl.value = '';
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = 'Kirim Pesan';
+      btnSubmit.onclick = () => {
+        const isiPesan = String(txtEl.value || '').trim();
+        if (!isiPesan) {
+          errEl.textContent = '⚠️ Isi pesan peringatan tidak boleh kosong.';
+          errEl.style.display = 'block';
+          txtEl.focus();
+          return;
+        }
+        errEl.style.display = 'none';
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Mengirim...';
+
+        google.script.run
+          .withSuccessHandler(res => {
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = 'Kirim Pesan';
+            if (res && res.success === false) {
+              errEl.textContent = '❌ ' + (res.message || 'Gagal mengirim pesan pengawas.');
+              errEl.style.display = 'block';
+              return;
+            }
+            tutupModalKirimPesanPengawas();
+            muatDataProktor(false);
+            bukaDialogCbt({
+              type: 'success',
+              title: 'Pesan Terkirim',
+              message: 'Pesan peringatan telah dikirim ke layar ujian ' + namaMurid + '. Peserta wajib membalas pesan tersebut.',
+              confirmText: 'OK'
+            });
+          })
+          .withFailureHandler(err => {
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = 'Kirim Pesan';
+            errEl.textContent = '❌ Gangguan jaringan: ' + ((err && err.message) || 'Gagal mengirim.');
+            errEl.style.display = 'block';
+          })
+          .kirimPesanPengawas({
+            noAbsen: noAbsen,
+            username: username,
+            namaMurid: namaMurid,
+            mapel: mapel,
+            pengirim: (proctorState.proctor && proctorState.proctor.nama) || 'Proktor / Guru',
+            isiPesan: isiPesan
+          });
+      };
+
+      modal.classList.add('open');
+      setTimeout(() => { if (txtEl) txtEl.focus(); }, 100);
+    }
+
+    function tutupModalKirimPesanPengawas() {
+      const modal = document.getElementById('modalKirimPesanPengawas');
+      if (modal) modal.classList.remove('open');
     }
 
     // =========================================================
@@ -9192,8 +9776,10 @@
         }
         if (document.hidden) return;
 
-        // Jangan mengganggu saat proktor sedang membuka modal atau mengetik input skor/pengaturan
-        const adaModalTerbuka = document.querySelector('.modal-backdrop.open') !== null;
+        // Jangan mengganggu saat proktor sedang membuka modal (termasuk modal kirim pesan) atau mengetik input
+        const modalPesan = document.getElementById('modalKirimPesanPengawas');
+        const adaModalTerbuka = document.querySelector('.modal-backdrop.open') !== null ||
+          Boolean(modalPesan && modalPesan.classList.contains('open'));
         const activeTag = document.activeElement ? document.activeElement.tagName : '';
         const sedangMengetik = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) &&
           document.getElementById('proctorContentContainer') &&
