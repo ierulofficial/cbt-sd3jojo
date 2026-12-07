@@ -454,7 +454,8 @@
       kktp: 76,
       normalMapelList: [],
       lastCheckedKey: '',
-      checking: false
+      checking: false,
+      stage: 'LOCKED' // 'LOCKED' | 'READY_TO_CHECK' | 'LOADING' | 'SELECT_READY' | 'ALL_PASSED'
     };
 
     function simpanDaftarMapelNormalDariSelect() {
@@ -473,7 +474,7 @@
     }
 
     function setPesanStatusRemedialLogin(type, htmlMsg) {
-      const box = document.getElementById('loginRemedialStatusBox');
+      const box = document.getElementById('loginMapelInlineHint');
       if (!box) return;
       if (!htmlMsg) {
         box.style.display = 'none';
@@ -486,14 +487,77 @@
         success: 'background:#ecfdf5; color:#065f46; border:1px solid #6ee7b7;',
         error: 'background:#fef2f2; color:#991b1b; border:1px solid #fca5a5;'
       };
-      box.style.cssText = 'display:block; margin-top:8px; padding:9px 12px; border-radius:10px; font-size:0.8rem; line-height:1.45; font-weight:600; ' + (styles[type] || styles.info);
+      box.style.cssText = 'display:block; margin-top:6px; padding:7px 10px; border-radius:8px; font-size:0.78rem; line-height:1.4; font-weight:600; ' + (styles[type] || styles.info);
       box.innerHTML = htmlMsg;
+    }
+
+    function terapkanTampilanSlotMapelRemedial(stage, customHintType, customHintHtml) {
+      const selMapel = document.getElementById('inputMapel');
+      const btnMorph = document.getElementById('btnMorphCekMapelRemedial');
+      if (!selMapel) return;
+
+      loginRemedialUiState.stage = stage;
+
+      if (stage === 'LOCKED') {
+        if (btnMorph) btnMorph.style.display = 'none';
+        selMapel.style.display = '';
+        selMapel.innerHTML = '<option value="">-- Isi NISN / Username terlebih dahulu --</option>';
+        selMapel.value = '';
+        selMapel.disabled = true;
+        setPesanStatusRemedialLogin(customHintType || '', customHintHtml || '');
+        return;
+      }
+
+      if (stage === 'READY_TO_CHECK') {
+        selMapel.innerHTML = '<option value="">-- Klik Cek Daftar Mapel Remedial --</option>';
+        selMapel.value = '';
+        selMapel.disabled = false;
+        selMapel.style.display = 'none';
+        if (btnMorph) {
+          btnMorph.style.display = 'inline-flex';
+          btnMorph.disabled = false;
+          btnMorph.innerHTML = '🔍 Cek Daftar Mapel Remedial';
+        }
+        setPesanStatusRemedialLogin(customHintType || '', customHintHtml || '');
+        return;
+      }
+
+      if (stage === 'LOADING') {
+        selMapel.value = '';
+        selMapel.style.display = 'none';
+        if (btnMorph) {
+          btnMorph.style.display = 'inline-flex';
+          btnMorph.disabled = true;
+          btnMorph.innerHTML = '⏳ Memuat daftar mapel remedial...';
+        }
+        setPesanStatusRemedialLogin('', '');
+        return;
+      }
+
+      if (stage === 'ALL_PASSED') {
+        if (btnMorph) btnMorph.style.display = 'none';
+        selMapel.style.display = '';
+        selMapel.innerHTML = '<option value="">✔ Semua Mata Pelajaran Sudah Tuntas (Tidak Perlu Remedial)</option>';
+        selMapel.value = '';
+        selMapel.disabled = true;
+        setPesanStatusRemedialLogin(customHintType || 'success', customHintHtml || '');
+        return;
+      }
+
+      // stage === 'SELECT_READY'
+      if (btnMorph) btnMorph.style.display = 'none';
+      selMapel.style.display = '';
+      selMapel.disabled = false;
+      setPesanStatusRemedialLogin(customHintType || '', customHintHtml || '');
     }
 
     function pulihkanDropdownMapelNormalLogin() {
       const sel = document.getElementById('inputMapel');
+      const btnMorph = document.getElementById('btnMorphCekMapelRemedial');
       const btnSubmit = document.getElementById('btnLoginSubmit');
       if (!sel) return;
+      if (btnMorph) btnMorph.style.display = 'none';
+      sel.style.display = '';
       const list = loginRemedialUiState.normalMapelList || [];
       if (list.length > 0) {
         sel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>' +
@@ -501,23 +565,26 @@
       }
       sel.disabled = false;
       if (btnSubmit) btnSubmit.disabled = false;
+      setPesanStatusRemedialLogin('', '');
     }
 
     function cekDaftarMapelRemedialMurid(isManualTrigger) {
       const userEl = document.getElementById('inputUsername');
-      const pinEl = document.getElementById('inputPin');
       const selMapel = document.getElementById('inputMapel');
-      const btnCek = document.getElementById('btnCekMapelRemedial');
       const btnSubmit = document.getElementById('btnLoginSubmit');
 
-      if (!userEl || !pinEl || !selMapel) return;
+      if (!userEl || !selMapel) return;
 
       const username = String(userEl.value || '').trim();
-      const pin = String(pinEl.value || '').trim();
-
-      if (!username || !pin) {
+      if (!username) {
+        terapkanTampilanSlotMapelRemedial('LOCKED');
         if (isManualTrigger) {
-          setPesanStatusRemedialLogin('warning', '⚠️ Isi <strong>Username / No. Absen</strong> dan <strong>PIN</strong> terlebih dahulu untuk memeriksa daftar mapel remedial.');
+          bukaDialogCbt({
+            type: 'warning',
+            title: 'NISN / Username Kosong',
+            message: 'Isi NISN / Username terlebih dahulu sebelum mengecek daftar mapel remedial.',
+            confirmText: 'OK'
+          });
         }
         return;
       }
@@ -526,49 +593,46 @@
         simpanDaftarMapelNormalDariSelect();
       }
 
-      const checkKey = username.toLowerCase() + '||' + pin;
+      const checkKey = username.toLowerCase();
       if (!isManualTrigger && loginRemedialUiState.lastCheckedKey === checkKey) {
         return;
       }
       if (loginRemedialUiState.checking) return;
 
       loginRemedialUiState.checking = true;
-      if (btnCek) {
-        btnCek.disabled = true;
-        btnCek.textContent = '⏳ Mengecek Mapel Remedial...';
-      }
+      terapkanTampilanSlotMapelRemedial('LOADING');
 
       google.script.run
         .withSuccessHandler(res => {
           loginRemedialUiState.checking = false;
-          if (btnCek) {
-            btnCek.disabled = false;
-            btnCek.textContent = '🔍 Cek Daftar Mapel Remedial Saya';
+
+          if (!res) {
+            terapkanTampilanSlotMapelRemedial('READY_TO_CHECK', 'error', '❌ Tidak menerima respons dari server. Coba klik tombol cek kembali.');
+            return;
           }
 
-          if (!res) return;
-
-          if (!res.isModeRemedial) {
+          if (!res.isModeRemedial && !res.isDiluarJadwalUtama) {
             loginRemedialUiState.isModeRemedial = false;
-            if (btnCek) btnCek.style.display = 'none';
             if (Array.isArray(res.daftarMapel) && res.daftarMapel.length > 0) {
               loginRemedialUiState.normalMapelList = res.daftarMapel.map(m => ({
                 mapel: m.mapel,
                 label: m.mapel + (m.jumlahSoal ? ' (' + m.jumlahSoal + ' Soal)' : '')
               }));
-              pulihkanDropdownMapelNormalLogin();
             }
-            setPesanStatusRemedialLogin('', '');
+            pulihkanDropdownMapelNormalLogin();
             return;
           }
 
           loginRemedialUiState.isModeRemedial = true;
           loginRemedialUiState.kktp = Number(res.kktp || 76);
-          if (btnCek) btnCek.style.display = 'inline-flex';
 
           if (!res.success) {
             loginRemedialUiState.lastCheckedKey = '';
-            setPesanStatusRemedialLogin('error', '❌ ' + escapeHtml(res.message || 'Akun atau PIN murid tidak ditemukan.'));
+            terapkanTampilanSlotMapelRemedial(
+              'READY_TO_CHECK',
+              'error',
+              '❌ ' + escapeHtml(res.message || 'Akun murid dengan NISN / Username tersebut tidak ditemukan.')
+            );
             return;
           }
 
@@ -577,18 +641,15 @@
           const namaMurid = (res.student && res.student.nama) ? res.student.nama : username;
 
           if (mapelRemedial.length === 0) {
-            selMapel.innerHTML = '<option value="">✔ Semua Mata Pelajaran Sudah Tuntas (Tidak Perlu Remedial)</option>';
-            selMapel.value = '';
-            selMapel.disabled = true;
-            if (btnSubmit) btnSubmit.disabled = true;
-            setPesanStatusRemedialLogin(
+            if (btnSubmit) btnSubmit.disabled = false;
+            terapkanTampilanSlotMapelRemedial(
+              'ALL_PASSED',
               'success',
               `🎉 Selamat <strong>${escapeHtml(namaMurid)}</strong>! Seluruh mata pelajaran kamu sudah tuntas mencapai KKTP (<strong>${loginRemedialUiState.kktp}</strong>), sehingga tidak perlu mengikuti remedial.`
             );
             return;
           }
 
-          selMapel.disabled = false;
           if (btnSubmit) btnSubmit.disabled = false;
           selMapel.innerHTML = '<option value="">-- Pilih Mata Pelajaran Remedial (' + mapelRemedial.length + ' Mapel) --</option>' +
             mapelRemedial.map(m => {
@@ -599,71 +660,76 @@
               return `<option value="${escapeHtml(m.mapel)}">${escapeHtml(m.mapel)} — ${escapeHtml(sesiTxt + ketNilai)}</option>`;
             }).join('');
 
-          setPesanStatusRemedialLogin(
-            'warning',
-            `📋 Ditemukan <strong>${mapelRemedial.length} mata pelajaran</strong> yang belum tuntas (&lt; KKTP ${loginRemedialUiState.kktp}) untuk <strong>${escapeHtml(namaMurid)}</strong>. Silakan pilih mapel pada daftar di bawah.`
+          terapkanTampilanSlotMapelRemedial(
+            'SELECT_READY',
+            'success',
+            `✅ Ditemukan <strong>${mapelRemedial.length} mapel remedial</strong> untuk <strong>${escapeHtml(namaMurid)}</strong>. Silakan pilih mata pelajaran pada daftar di atas.`
+          );
+          selMapel.focus();
+        })
+        .withFailureHandler(err => {
+          loginRemedialUiState.checking = false;
+          terapkanTampilanSlotMapelRemedial(
+            'READY_TO_CHECK',
+            'error',
+            '❌ Gagal memeriksa daftar mapel remedial: ' + escapeHtml((err && err.message) || 'Gangguan jaringan.')
           );
         })
-        .withFailureHandler(() => {
-          loginRemedialUiState.checking = false;
-          if (btnCek) {
-            btnCek.disabled = false;
-            btnCek.textContent = '🔍 Cek Daftar Mapel Remedial Saya';
-          }
-        })
-        .getMapelRemedialMurid({ username: username, pin: pin });
+        .getMapelRemedialMurid({ username: username });
     }
 
     function initLoginRemedialFilterUi() {
       const userEl = document.getElementById('inputUsername');
-      const pinEl = document.getElementById('inputPin');
-      if (!userEl || !pinEl || pinEl.dataset.remedialHooked === '1') return;
-      pinEl.dataset.remedialHooked = '1';
+      const selMapel = document.getElementById('inputMapel');
+      if (!userEl || !selMapel || selMapel.dataset.remedialHooked === '1') return;
+      selMapel.dataset.remedialHooked = '1';
+
+      // Bersihkan elemen lama di bawah PIN jika masih tersisa dari sesi sebelumnya
+      const legacyWrap = document.getElementById('loginRemedialActionWrap');
+      if (legacyWrap) legacyWrap.remove();
 
       simpanDaftarMapelNormalDariSelect();
 
-      const wrapper = document.createElement('div');
-      wrapper.id = 'loginRemedialActionWrap';
-      wrapper.style.cssText = 'margin-top:6px;';
-      wrapper.innerHTML = `
-        <button type="button" id="btnCekMapelRemedial" class="btn btn-outline"
-          style="display:none; align-items:center; gap:6px; padding:5px 11px; font-size:0.78rem; font-weight:700; border-color:#f59e0b; color:#92400e; background:#fffbeb;"
-          onclick="cekDaftarMapelRemedialMurid(true)">
-          🔍 Cek Daftar Mapel Remedial Saya
-        </button>
-        <div id="loginRemedialStatusBox" style="display:none;"></div>
-      `;
-      const pinContainer = pinEl.parentElement || pinEl;
-      pinContainer.insertAdjacentElement('afterend', wrapper);
+      // Sisipkan tombol morphing dan pesan inline tepat di slot pemilihan mata pelajaran
+      const btnMorph = document.createElement('button');
+      btnMorph.type = 'button';
+      btnMorph.id = 'btnMorphCekMapelRemedial';
+      btnMorph.className = 'btn btn-warning';
+      btnMorph.style.cssText = 'display:none; width:100%; justify-content:center; align-items:center; gap:8px; padding:10px 14px; font-size:0.88rem; font-weight:800; border-radius:10px;';
+      btnMorph.innerHTML = '🔍 Cek Daftar Mapel Remedial';
+      btnMorph.addEventListener('click', () => cekDaftarMapelRemedialMurid(true));
 
-      const onCredsChanged = () => {
-        if (loginRemedialUiState.lastCheckedKey) {
+      const inlineHint = document.createElement('div');
+      inlineHint.id = 'loginMapelInlineHint';
+      inlineHint.style.display = 'none';
+
+      selMapel.insertAdjacentElement('afterend', btnMorph);
+      btnMorph.insertAdjacentElement('afterend', inlineHint);
+
+      const syncSlotDariUsername = () => {
+        if (!loginRemedialUiState.isModeRemedial) return;
+        const val = String(userEl.value || '').trim();
+        if (!val) {
           loginRemedialUiState.lastCheckedKey = '';
-          if (loginRemedialUiState.isModeRemedial) {
-            pulihkanDropdownMapelNormalLogin();
-            setPesanStatusRemedialLogin('info', 'ℹ️ Klik <strong>"Cek Daftar Mapel Remedial Saya"</strong> atau selesai mengisi PIN untuk memfilter mapel remedial Anda.');
-          }
+          terapkanTampilanSlotMapelRemedial('LOCKED');
+          return;
+        }
+        if (val.toLowerCase() !== loginRemedialUiState.lastCheckedKey) {
+          loginRemedialUiState.lastCheckedKey = '';
+          terapkanTampilanSlotMapelRemedial('READY_TO_CHECK');
         }
       };
 
-      const triggerCekJikaLengkap = () => {
-        if (String(userEl.value || '').trim() && String(pinEl.value || '').trim()) {
-          cekDaftarMapelRemedialMurid(false);
-        }
-      };
-
-      userEl.addEventListener('input', onCredsChanged);
-      pinEl.addEventListener('input', onCredsChanged);
-      userEl.addEventListener('blur', triggerCekJikaLengkap);
-      pinEl.addEventListener('blur', triggerCekJikaLengkap);
-      pinEl.addEventListener('keydown', ev => {
-        if (ev.key === 'Enter' && loginRemedialUiState.isModeRemedial && !document.getElementById('inputMapel').value) {
+      userEl.addEventListener('input', syncSlotDariUsername);
+      userEl.addEventListener('blur', syncSlotDariUsername);
+      userEl.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' && loginRemedialUiState.isModeRemedial && !String(selMapel.value || '').trim()) {
           ev.preventDefault();
           cekDaftarMapelRemedialMurid(true);
         }
       });
 
-      // Deteksi otomatis status mode remedial (Izinkan_Kirim_Ulang) dari server saat halaman login dibuka
+      // Deteksi otomatis mode remedial / di luar jadwal utama dari server saat halaman login dibuka
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run
           .withSuccessHandler(boot => {
@@ -674,15 +740,15 @@
                 label: m.mapel + (m.jumlahSoal ? ' (' + m.jumlahSoal + ' Soal)' : '')
               }));
             }
-            if (boot.izinkanKirimUlang) {
+            const aktifRemedial = Boolean(boot.isDiluarJadwalUtama || boot.izinkanKirimUlang);
+            if (aktifRemedial) {
               loginRemedialUiState.isModeRemedial = true;
               loginRemedialUiState.kktp = Number(boot.kktp || 76);
-              const btnCek = document.getElementById('btnCekMapelRemedial');
-              if (btnCek) btnCek.style.display = 'inline-flex';
-              setPesanStatusRemedialLogin(
-                'info',
-                `ℹ️ <strong>Mode Perbaikan (Remedial) Aktif:</strong> Isi Username &amp; PIN Anda untuk menyaring mata pelajaran yang perlu diperbaiki (KKTP: ${loginRemedialUiState.kktp}).`
-              );
+              const existingUser = String(userEl.value || '').trim();
+              terapkanTampilanSlotMapelRemedial(existingUser ? 'READY_TO_CHECK' : 'LOCKED');
+            } else {
+              loginRemedialUiState.isModeRemedial = false;
+              pulihkanDropdownMapelNormalLogin();
             }
           })
           .getBootData();
@@ -704,6 +770,16 @@
         pin: document.getElementById('inputPin').value,
         token: document.getElementById('inputToken').value
       };
+
+      if (!String(creds.mapel || '').trim()) {
+        bukaDialogCbt({
+          type: 'warning',
+          title: 'Mata Pelajaran Belum Dipilih',
+          message: '⚠️ Anda belum memilih mata pelajaran yang akan dikerjakan.',
+          confirmText: 'Pilih Mata Pelajaran'
+        });
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = 'Memverifikasi Akun...';
@@ -2848,6 +2924,7 @@
 
     const PROCTOR_SIDEBAR_COLLAPSE_KEY = 'cbt_proctor_sidebar_collapsed_v1';
     const PROCTOR_ASESMEN_TABS = ['monitor', 'soal', 'ljm', 'koreksi', 'analisis', 'tindaklanjut'];
+    const PROCTOR_MAPEL_FILTER_TABS = ['soal', 'ljm', 'koreksi', 'analisis', 'tindaklanjut'];
 
     function initProctorSidebarState() {
       const ws = document.getElementById('proctorWorkspace');
@@ -2894,109 +2971,15 @@
       const sesiKode = Number((item && item.sesiKode) || 0);
       const isPerbaikan = sesiKode > 0 || /^perbaikan/i.test(sesiLabel);
       if (isPerbaikan) {
-        return `<span data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:800; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
+        return `<span data-sesi-badge="1" data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:800; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
       }
-      return `<span data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
-    }
-
-    function ensureProctorSesiFilterElement() {
-      const filterBar = document.getElementById('proctorContextFilterBar');
-      const selMapel = document.getElementById('proctorMapelFilter');
-      if (!filterBar || !selMapel) return null;
-
-      let wrap = document.getElementById('proctorSesiFilterWrap');
-      if (!wrap) {
-        wrap = document.createElement('div');
-        wrap.id = 'proctorSesiFilterWrap';
-        wrap.style.cssText = 'display:inline-flex; align-items:center; gap:6px; margin-left:8px; flex-wrap:wrap;';
-        wrap.innerHTML = `
-          <label for="proctorSesiFilter" style="font-size:0.78rem; font-weight:700; color:#475569; white-space:nowrap;">Sesi:</label>
-          <select id="proctorSesiFilter" class="form-control" style="width:auto; min-width:195px; padding:5px 10px; font-size:0.82rem; font-weight:700;" onchange="onProctorSesiFilterChange()">
-            <option value="ALL">Semua Sesi</option>
-            <option value="UTAMA">Ujian Utama Saja</option>
-            <option value="TERBAIK">Hasil Terbaik per Murid</option>
-            <option value="TERBARU">Hasil Terbaru per Murid</option>
-          </select>
-        `;
-        const mapelParent = selMapel.parentElement || selMapel;
-        mapelParent.insertAdjacentElement('afterend', wrap);
-      }
-
-      const selSesi = document.getElementById('proctorSesiFilter');
-      if (selSesi) {
-        selSesi.value = proctorState.sesiFilter || 'ALL';
-      }
-      return wrap;
-    }
-
-    function applyProctorSesiFilterToData() {
-      if (!proctorState.data) return;
-      const rawList = Array.isArray(proctorState.rawHasilList)
-        ? proctorState.rawHasilList
-        : (proctorState.data.hasilList || []);
-      const mode = proctorState.sesiFilter || 'ALL';
-
-      if (mode === 'ALL') {
-        proctorState.data.hasilList = rawList.slice();
-        return;
-      }
-
-      if (mode === 'UTAMA') {
-        proctorState.data.hasilList = rawList.filter(h =>
-          Number(h.sesiKode || 0) === 0 || String(h.sesiUjian || '').trim().toLowerCase() === 'ujian utama'
-        );
-        return;
-      }
-
-      // Kelompokkan per (mapel + noAbsen) agar analisis butir, rata-rata kelas & tindak lanjut tidak terhitung ganda
-      const bestByKey = {};
-      rawList.forEach(h => {
-        const key = String(h.mapel || '').trim().toLowerCase() + '||' + String(h.noAbsen || '').trim();
-        const existing = bestByKey[key];
-        if (!existing) {
-          bestByKey[key] = h;
-          return;
-        }
-
-        const isDraftNew = String(h.status || '').trim() === 'DRAFT_AKTIF';
-        const isDraftOld = String(existing.status || '').trim() === 'DRAFT_AKTIF';
-        if (isDraftOld && !isDraftNew) {
-          bestByKey[key] = h;
-          return;
-        }
-        if (!isDraftOld && isDraftNew) return;
-
-        if (mode === 'TERBARU') {
-          const kodeNew = Number(h.sesiKode || 0);
-          const kodeOld = Number(existing.sesiKode || 0);
-          if (kodeNew > kodeOld || (kodeNew === kodeOld && Number(h.rowIndex || 0) > Number(existing.rowIndex || 0))) {
-            bestByKey[key] = h;
-          }
-        } else {
-          // TERBAIK
-          const nilaiNew = Number(h.nilaiAkhir || 0);
-          const nilaiOld = Number(existing.nilaiAkhir || 0);
-          if (nilaiNew > nilaiOld || (nilaiNew === nilaiOld && Number(h.sesiKode || 0) > Number(existing.sesiKode || 0))) {
-            bestByKey[key] = h;
-          }
-        }
-      });
-
-      const selectedSet = new Set(Object.values(bestByKey));
-      proctorState.data.hasilList = rawList.filter(h => selectedSet.has(h));
-    }
-
-    function onProctorSesiFilterChange() {
-      const selSesi = document.getElementById('proctorSesiFilter');
-      proctorState.sesiFilter = selSesi ? selSesi.value : 'ALL';
-      applyProctorSesiFilterToData();
-      renderProctorActiveTab();
-      injectSessionBadgesInProctorContainer();
+      return `<span data-sesi-badge="1" data-sesi-badge-injected="1" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:1px 7px; border-radius:999px; font-size:0.68rem; font-weight:700; margin-left:6px; vertical-align:middle; white-space:nowrap;">${escapeHtml(sesiLabel)}</span>`;
     }
 
     function injectSessionBadgesInProctorContainer() {
       const tab = proctorState.activeTab;
-      if (!PROCTOR_HASIL_TABS.includes(tab)) return;
+      // Tab koreksi merender badge sesinya sendiri secara langsung
+      if (tab === 'koreksi' || !PROCTOR_HASIL_TABS.includes(tab)) return;
       if (!proctorState.data || !Array.isArray(proctorState.data.hasilList)) return;
 
       const box = document.getElementById('proctorContentContainer');
@@ -3017,10 +3000,9 @@
         byStudentQueue[stKey].push(h);
       });
 
-      // 1. Suntikkan badge sesi pada baris tabel di Koreksi, Analisis Nilai & Butir, dan Tindak Lanjut
       const queueCursor = {};
       box.querySelectorAll('tbody tr').forEach(tr => {
-        if (tr.querySelector('[data-sesi-badge-injected="1"]')) return;
+        if (tr.dataset.hasSesiBadge === '1' || tr.querySelector('[data-sesi-badge="1"], [data-sesi-badge-injected="1"]')) return;
 
         let matchedItem = null;
         const actionEl = tr.querySelector('[onclick]');
@@ -3053,12 +3035,12 @@
           const namaLower = String(matchedItem.namaMurid || '').trim().toLowerCase();
           const targetTd = tds.find(td => String(td.textContent || '').trim().toLowerCase().includes(namaLower)) || tds[1];
           if (targetTd) {
+            tr.dataset.hasSesiBadge = '1';
             targetTd.insertAdjacentHTML('beforeend', buildBadgeSesiUjianProktor(matchedItem));
           }
         }
       });
 
-      // 2. Pada tab Lembar Jawab Murid (LJM), tampilkan label sesi pada dropdown murid & kartu nama murid
       if (tab === 'ljm') {
         box.querySelectorAll('select option').forEach(opt => {
           if (opt.dataset.sesiOptTagged === '1') return;
@@ -3078,7 +3060,7 @@
           mapelHasil.find(h => String(h.noAbsen || '').trim() === selectedLjm) ||
           mapelHasil[0];
 
-        if (activeLjmItem && !box.querySelector('[data-sesi-badge-injected="1"]')) {
+        if (activeLjmItem && !box.querySelector('[data-sesi-badge="1"], [data-sesi-badge-injected="1"]')) {
           const namaLower = String(activeLjmItem.namaMurid || '').trim().toLowerCase();
           const candidates = Array.from(box.querySelectorAll('strong, b, h4, td, span, div')).filter(el =>
             el.children.length === 0 &&
@@ -3107,13 +3089,15 @@
     function syncProctorContextFilterVisibility(tabName) {
       const filterBar = document.getElementById('proctorContextFilterBar');
       if (!filterBar) return;
-      const isMenuAsesmen = PROCTOR_ASESMEN_TABS.includes(tabName);
-      filterBar.classList.toggle('visible', isMenuAsesmen);
 
-      const sesiWrap = ensureProctorSesiFilterElement();
-      if (sesiWrap) {
-        sesiWrap.style.display = PROCTOR_HASIL_TABS.includes(tabName) ? 'inline-flex' : 'none';
-      }
+      // Filter Mata Pelajaran Aktif disembunyikan pada Tab 1 (monitor) dan menu umum
+      const showMapelFilter = PROCTOR_MAPEL_FILTER_TABS.includes(tabName);
+      filterBar.classList.toggle('visible', showMapelFilter);
+      filterBar.style.display = showMapelFilter ? '' : 'none';
+
+      // Hapus elemen dropdown Sesi duplikat pada baris konteks atas
+      const oldSesiWrap = document.getElementById('proctorSesiFilterWrap');
+      if (oldSesiWrap) oldSesiWrap.remove();
     }
 
     function masukKeDashboardProktor() {
@@ -3153,7 +3137,6 @@
           if (!res || !res.success || appState.phase !== 'PROCTOR') return;
           proctorState.rawHasilList = Array.isArray(res.hasilList) ? res.hasilList.slice() : [];
           proctorState.data = res;
-          applyProctorSesiFilterToData();
 
           if (res.serverNowMs) {
             serverClockOffsetMs = Number(res.serverNowMs) - Date.now();
@@ -3432,7 +3415,8 @@
 
         return {
           noAbsen: r.noAbsen,
-          username: r.username,
+          username: r.username || r.nisn || '',
+          nisn: r.nisn || r.username || '',
           nama: r.nama,
           isAbk: r.isAbk,
           nilaiByMapel: nilaiByMapel,
@@ -3593,137 +3577,115 @@
       renderTabRekapNilai();
     }
 
+    function filterMuridRekapNilai(muridRows) {
+      const qTrim = String(rekapUiState.searchQuery || '').trim();
+      const qLower = qTrim.toLowerCase();
+      const isNumericQuery = /^\d+$/.test(qLower);
+
+      return (muridRows || []).filter(r => {
+        if (qLower) {
+          const absenStr = String(r.noAbsen || '').trim().toLowerCase();
+          const nisnStr = String(r.username || r.nisn || '').trim().toLowerCase();
+          const namaStr = String(r.nama || '').trim().toLowerCase();
+
+          // Pencocokan tepat (exact match) untuk No. Absen & NISN
+          const matchAbsenExact = isNumericQuery
+            ? (absenStr === qLower || (absenStr.replace(/^0+/, '') || '0') === (qLower.replace(/^0+/, '') || '0'))
+            : (absenStr === qLower);
+          const matchNisnExact = nisnStr !== '' && nisnStr === qLower;
+          const matchNama = namaStr.includes(qLower);
+
+          if (!matchAbsenExact && !matchNisnExact && !matchNama) return false;
+        }
+        if (rekapUiState.statusFilter === 'REMEDIAL') return r.statusKode === 'REMEDIAL';
+        if (rekapUiState.statusFilter === 'TUNTAS') return r.statusKode === 'TUNTAS_SEMUA' || r.statusKode === 'TUNTAS_SEBAGIAN';
+        return true;
+      });
+    }
+
+    function buildRekapNilaiTbodyHtml(matriks) {
+      const mapelList = matriks.mapelList || [];
+      const isLengkap = rekapUiState.viewMode === 'LENGKAP';
+      const isManualMode = matriks.modeAturan === 'MANUAL_GURU';
+      const filteredRows = filterMuridRekapNilai(matriks.muridRows || []);
+
+      if (filteredRows.length === 0) {
+        const totalCols = 6 + (mapelList.length * (isLengkap ? 3 : 1));
+        return `<tr><td colspan="${totalCols}" style="padding:28px; color:var(--muted);">Tidak ada data murid yang sesuai dengan filter pencarian.</td></tr>`;
+      }
+
+      return filteredRows.map(r => {
+        const nisnVal = r.username || r.nisn || '-';
+        const cellsMapelHtml = mapelList.map((mp, idx) => {
+          const bgCls = idx % 2 === 0 ? 'rekap-mapel-group-even' : 'rekap-mapel-group-odd';
+          const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
+          const mText = c.murni !== null && c.murni !== undefined ? c.murni.toFixed(1) : '-';
+          const pText = c.perbaikan !== null && c.perbaikan !== undefined ? c.perbaikan.toFixed(1) : '-';
+          const riwayatPerbaikanTitle = (Array.isArray(c.riwayatPerbaikan) && c.riwayatPerbaikan.length > 0)
+            ? `Nilai tertinggi dari ${c.riwayatPerbaikan.length}x perbaikan (${c.riwayatPerbaikan.map((v, i) => 'Perbaikan ' + (i + 1) + ': ' + Number(v).toFixed(1)).join(', ')})`
+            : 'Nilai Perbaikan otomatis dari sistem CBT (Read-Only)';
+          const nText = c.jadi !== null && c.jadi !== undefined ? c.jadi.toFixed(1) : '-';
+          const jadiStatusCls = c.jadi !== null && c.jadi !== undefined
+            ? (c.tuntas ? 'is-tuntas' : 'is-remedial')
+            : '';
+
+          const manualValStr = (c.manualJadi !== null && c.manualJadi !== undefined)
+            ? String(c.manualJadi)
+            : (c.jadi !== null && c.jadi !== undefined ? String(c.jadi) : '');
+
+          const cellJadiHtml = isManualMode
+            ? `<td class="${bgCls}">
+                <input type="number" step="0.1" min="0" max="100"
+                  class="rekap-input-perbaikan ${jadiStatusCls} ${c.manualJadi !== null && c.manualJadi !== undefined ? 'has-val' : ''}"
+                  style="font-weight:800; width:64px; text-align:center;"
+                  data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}"
+                  value="${escapeHtml(manualValStr)}"
+                  placeholder="-"
+                  aria-label="Nilai Jadi Manual ${escapeHtml(r.nama)} - ${escapeHtml(mp.nama)}"
+                  oninput="onInputManualJadiRekapNilai('${escapeJsAttr(r.noAbsen)}', '${escapeJsAttr(mp.nama)}', this)" />
+              </td>`
+            : `<td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
+
+          if (!isLengkap) {
+            return cellJadiHtml;
+          }
+
+          return `
+            <td class="${bgCls}" style="color:#475569;">${mText}</td>
+            <td class="${bgCls}" style="color:${pText !== '-' ? '#b45309' : '#94a3b8'}; font-weight:${pText !== '-' ? '700' : '400'};" title="${escapeHtml(riwayatPerbaikanTitle)}">${pText}</td>
+            ${cellJadiHtml}`;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="rekap-sticky-no" style="font-weight:700;">${escapeHtml(r.noAbsen)}</td>
+            <td class="rekap-sticky-nisn" style="font-family:monospace; font-size:0.82rem; color:#334155; text-align:center; white-space:nowrap;">${escapeHtml(nisnVal)}</td>
+            <td class="rekap-sticky-nama" style="font-weight:700;" title="${escapeHtml(r.nama)}">
+              ${escapeHtml(r.nama)}
+              ${r.isAbk ? '<span class="badge badge-abk" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;">ABK</span>' : ''}
+            </td>
+            ${cellsMapelHtml}
+            <td style="font-weight:700; background:#fffbeb;" data-rekap-jml="${escapeHtml(r.noAbsen)}">${r.mapelTerisi > 0 ? r.jumlahOlahan.toFixed(1) : '-'}</td>
+            <td style="font-weight:800; color:var(--primary-dark); background:#eff6ff;" data-rekap-avg="${escapeHtml(r.noAbsen)}">${r.rataRata !== null ? r.rataRata.toFixed(1) : '-'}</td>
+            <td data-rekap-stat="${escapeHtml(r.noAbsen)}">${buildBadgeStatusKetuntasanRekap(r)}</td>
+          </tr>`;
+      }).join('');
+    }
+
     function onFilterRekapNilaiChange() {
       const searchEl = document.getElementById('rekapSearchInput');
       const statusEl = document.getElementById('rekapStatusFilter');
       if (searchEl) rekapUiState.searchQuery = searchEl.value;
       if (statusEl) rekapUiState.statusFilter = statusEl.value;
+
+      // Perbarui <tbody> saja agar fokus dan posisi kursor pada kotak pencarian tidak pernah hilang
+      const tbodyEl = document.getElementById('rekapMatrixTbody');
+      if (tbodyEl) {
+        const matriks = hitungMatriksRekapNilaiOlahan();
+        tbodyEl.innerHTML = buildRekapNilaiTbodyHtml(matriks);
+        return;
+      }
       renderTabRekapNilai();
-    }
-
-    function onInputManualJadiRekapNilai(noAbsen, mapelNama, inputEl) {
-      const rawStr = String(inputEl.value || '').trim();
-      let parsedVal = null;
-
-      if (rawStr !== '') {
-        let num = Number(rawStr);
-        if (!isNaN(num)) {
-          if (num < 0) { num = 0; inputEl.value = '0'; }
-          if (num > 100) { num = 100; inputEl.value = '100'; }
-          parsedVal = roundNilai1Desimal(num);
-        }
-      }
-
-      if (!rekapUiState.manualJadiDraft) {
-        rekapUiState.manualJadiDraft = {};
-      }
-      if (!rekapUiState.manualJadiDraft[noAbsen]) {
-        rekapUiState.manualJadiDraft[noAbsen] = {};
-      }
-      rekapUiState.manualJadiDraft[noAbsen][mapelNama] = parsedVal;
-      rekapUiState.hasUnsavedChanges = true;
-      inputEl.classList.toggle('has-val', parsedVal !== null);
-
-      const matriks = hitungMatriksRekapNilaiOlahan();
-      const rowData = matriks.muridRows.find(x => String(x.noAbsen) === String(noAbsen));
-      if (!rowData) return;
-
-      const cInfo = rowData.nilaiByMapel[mapelNama] || {};
-      inputEl.classList.toggle('is-remedial', cInfo.jadi !== null && !cInfo.tuntas);
-      inputEl.classList.toggle('is-tuntas', cInfo.jadi !== null && cInfo.tuntas);
-
-      const safeAbsen = CSS.escape(String(noAbsen));
-      const cellJmlEl = document.querySelector(`[data-rekap-jml="${safeAbsen}"]`);
-      if (cellJmlEl) {
-        cellJmlEl.textContent = rowData.mapelTerisi > 0 ? rowData.jumlahOlahan.toFixed(1) : '-';
-      }
-
-      const cellAvgEl = document.querySelector(`[data-rekap-avg="${safeAbsen}"]`);
-      if (cellAvgEl) {
-        cellAvgEl.textContent = rowData.rataRata !== null ? rowData.rataRata.toFixed(1) : '-';
-      }
-
-      const cellStatEl = document.querySelector(`[data-rekap-stat="${safeAbsen}"]`);
-      if (cellStatEl) {
-        cellStatEl.innerHTML = buildBadgeStatusKetuntasanRekap(rowData);
-      }
-
-      (matriks.mapelList || []).forEach(mp => {
-        const st = matriks.statistikPerMapel[mp.nama] || {};
-        const fJadiEl = document.querySelector(`[data-rekap-foot-jadi="${CSS.escape(mp.nama)}"]`);
-        if (fJadiEl) {
-          fJadiEl.textContent = st.rataRataJadi !== null ? st.rataRataJadi.toFixed(1) : '-';
-        }
-      });
-
-      const unsavedBadge = document.getElementById('rekapUnsavedBadge');
-      if (unsavedBadge) unsavedBadge.style.display = 'inline-flex';
-    }
-
-    function buildBadgeStatusKetuntasanRekap(rowData) {
-      if (rowData.statusKode === 'TUNTAS_SEMUA') {
-        return `<span class="badge badge-online" title="Semua mata pelajaran mencapai KKTP">✔ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
-      }
-      if (rowData.statusKode === 'TUNTAS_SEBAGIAN') {
-        return `<span class="badge badge-info" title="Semua mapel yang sudah diikuti tuntas">◐ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
-      }
-      if (rowData.statusKode === 'REMEDIAL') {
-        const detailMapel = (rowData.belumTuntasList || []).join(', ');
-        return `<span class="badge badge-offline" title="Mapel belum tuntas: ${escapeHtml(detailMapel)}">⚠ ${escapeHtml(rowData.statusKetuntasan)}</span>`;
-      }
-      return `<span class="badge" style="background:#f1f5f9; color:#64748b;">— Belum Ada Nilai</span>`;
-    }
-
-    function simpanRekapNilaiOlahanKeServer() {
-      if (rekapUiState.saving) return;
-      rekapUiState.saving = true;
-      renderTabRekapNilai();
-
-      const payload = {
-        kktp: rekapUiState.kktp,
-        modeAturan: rekapUiState.modeAturan,
-        perbaikanByAbsen: rekapUiState.perbaikanDraft,
-        manualJadiByAbsen: rekapUiState.manualJadiDraft || {}
-      };
-
-      google.script.run
-        .withSuccessHandler(res => {
-          rekapUiState.saving = false;
-          if (!res || !res.success) {
-            renderTabRekapNilai();
-            bukaDialogCbt({
-              type: 'error',
-              title: 'Gagal Menyimpan Olahan Nilai',
-              message: (res && res.message) ? res.message : 'Terjadi kendala saat menyimpan ke sheet Rekap_Nilai_Olahan.',
-              confirmText: 'Tutup'
-            });
-            return;
-          }
-
-          rekapUiState.hasUnsavedChanges = false;
-          rekapUiState.lastSavedInfo = res.lastSavedInfo || '';
-          rekapUiState.baseRows = res.rows || [];
-          hitungMatriksRekapNilaiOlahan();
-          renderTabRekapNilai();
-
-          bukaDialogCbt({
-            type: 'success',
-            title: 'Olahan Nilai Tersimpan',
-            message: 'Seluruh nilai perbaikan dan hasil nilai olahan lintas mata pelajaran berhasil disimpan ke sheet Rekap_Nilai_Olahan.',
-            confirmText: 'OK'
-          });
-        })
-        .withFailureHandler(err => {
-          rekapUiState.saving = false;
-          renderTabRekapNilai();
-          bukaDialogCbt({
-            type: 'error',
-            title: 'Gangguan Koneksi',
-            message: err.message,
-            confirmText: 'Tutup'
-          });
-        })
-        .saveRekapNilaiOlahan(payload);
     }
 
     function renderTabRekapNilai() {
@@ -3750,18 +3712,6 @@
       const isLengkap = rekapUiState.viewMode === 'LENGKAP';
       const isManualMode = matriks.modeAturan === 'MANUAL_GURU';
 
-      const qLower = String(rekapUiState.searchQuery || '').trim().toLowerCase();
-      const filteredRows = (matriks.muridRows || []).filter(r => {
-        if (qLower) {
-          const matchNama = String(r.nama || '').toLowerCase().includes(qLower);
-          const matchAbsen = String(r.noAbsen || '').toLowerCase().includes(qLower);
-          if (!matchNama && !matchAbsen) return false;
-        }
-        if (rekapUiState.statusFilter === 'REMEDIAL') return r.statusKode === 'REMEDIAL';
-        if (rekapUiState.statusFilter === 'TUNTAS') return r.statusKode === 'TUNTAS_SEMUA' || r.statusKode === 'TUNTAS_SEBAGIAN';
-        return true;
-      });
-
       // Header Tingkat 1 (Nama Mata Pelajaran)
       const thGroupMapelHtml = mapelList.map((mp, idx) => {
         const cls = idx % 2 === 0 ? 'rekap-th-group-even' : 'rekap-th-group-odd';
@@ -3781,67 +3731,7 @@
           <th class="${bgCls}" style="min-width:58px;" title="Hasil Nilai Olahan${isManualMode ? ' (Dapat diubah manual oleh Guru)' : ''}">Jadi</th>`;
       }).join('');
 
-      // Baris Data Murid
-      let tbodyHtml = '';
-      if (filteredRows.length === 0) {
-        const totalCols = 5 + (mapelList.length * (isLengkap ? 3 : 1));
-        tbodyHtml = `<tr><td colspan="${totalCols}" style="padding:28px; color:var(--muted);">Tidak ada data murid yang sesuai dengan filter pencarian.</td></tr>`;
-      } else {
-        tbodyHtml = filteredRows.map(r => {
-          const cellsMapelHtml = mapelList.map((mp, idx) => {
-            const bgCls = idx % 2 === 0 ? 'rekap-mapel-group-even' : 'rekap-mapel-group-odd';
-            const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
-            const mText = c.murni !== null && c.murni !== undefined ? c.murni.toFixed(1) : '-';
-            const pText = c.perbaikan !== null && c.perbaikan !== undefined ? c.perbaikan.toFixed(1) : '-';
-            const riwayatPerbaikanTitle = (Array.isArray(c.riwayatPerbaikan) && c.riwayatPerbaikan.length > 0)
-              ? `Nilai tertinggi dari ${c.riwayatPerbaikan.length}x perbaikan (${c.riwayatPerbaikan.map((v, i) => 'Perbaikan ' + (i + 1) + ': ' + Number(v).toFixed(1)).join(', ')})`
-              : 'Nilai Perbaikan otomatis dari sistem CBT (Read-Only)';
-            const nText = c.jadi !== null && c.jadi !== undefined ? c.jadi.toFixed(1) : '-';
-            const jadiStatusCls = c.jadi !== null && c.jadi !== undefined
-              ? (c.tuntas ? 'is-tuntas' : 'is-remedial')
-              : '';
-
-            const manualValStr = (c.manualJadi !== null && c.manualJadi !== undefined)
-              ? String(c.manualJadi)
-              : (c.jadi !== null && c.jadi !== undefined ? String(c.jadi) : '');
-
-            const cellJadiHtml = isManualMode
-              ? `<td class="${bgCls}">
-                  <input type="number" step="0.1" min="0" max="100"
-                    class="rekap-input-perbaikan ${jadiStatusCls} ${c.manualJadi !== null && c.manualJadi !== undefined ? 'has-val' : ''}"
-                    style="font-weight:800; width:64px; text-align:center;"
-                    data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}"
-                    value="${escapeHtml(manualValStr)}"
-                    placeholder="-"
-                    aria-label="Nilai Jadi Manual ${escapeHtml(r.nama)} - ${escapeHtml(mp.nama)}"
-                    oninput="onInputManualJadiRekapNilai('${escapeJsAttr(r.noAbsen)}', '${escapeJsAttr(mp.nama)}', this)" />
-                </td>`
-              : `<td class="${bgCls} rekap-cell-jadi ${jadiStatusCls}" data-rekap-jadi="${escapeHtml(r.noAbsen)}|${escapeHtml(mp.nama)}">${nText}</td>`;
-
-            if (!isLengkap) {
-              return cellJadiHtml;
-            }
-
-            return `
-              <td class="${bgCls}" style="color:#475569;">${mText}</td>
-              <td class="${bgCls}" style="color:${pText !== '-' ? '#b45309' : '#94a3b8'}; font-weight:${pText !== '-' ? '700' : '400'};" title="${escapeHtml(riwayatPerbaikanTitle)}">${pText}</td>
-              ${cellJadiHtml}`;
-          }).join('');
-
-          return `
-            <tr>
-              <td class="rekap-sticky-no" style="font-weight:700;">${escapeHtml(r.noAbsen)}</td>
-              <td class="rekap-sticky-nama" style="font-weight:700;" title="${escapeHtml(r.nama)}">
-                ${escapeHtml(r.nama)}
-                ${r.isAbk ? '<span class="badge badge-abk" style="font-size:0.65rem; padding:1px 6px; margin-left:4px;">ABK</span>' : ''}
-              </td>
-              ${cellsMapelHtml}
-              <td style="font-weight:700; background:#fffbeb;" data-rekap-jml="${escapeHtml(r.noAbsen)}">${r.mapelTerisi > 0 ? r.jumlahOlahan.toFixed(1) : '-'}</td>
-              <td style="font-weight:800; color:var(--primary-dark); background:#eff6ff;" data-rekap-avg="${escapeHtml(r.noAbsen)}">${r.rataRata !== null ? r.rataRata.toFixed(1) : '-'}</td>
-              <td data-rekap-stat="${escapeHtml(r.noAbsen)}">${buildBadgeStatusKetuntasanRekap(r)}</td>
-            </tr>`;
-        }).join('');
-      }
+      const tbodyHtml = buildRekapNilaiTbodyHtml(matriks);
 
       // Baris Footer Rata-rata Kelas per Mapel
       const tfootCellsHtml = mapelList.map(mp => {
@@ -3880,50 +3770,68 @@
             </div>
           </div>
 
-          <!-- PANEL KONTROL ATURAN OLAHAN, MODE TAMPILAN & TOMBOL AKSI -->
+          <!-- PANEL KONTROL ATURAN OLAHAN, MODE TAMPILAN, TOMBOL AKSI & PENCARIAN -->
           <div class="rekap-control-panel">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
-              <div>
-                <div style="font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px;">
+            <!-- Baris 1: 2 Dropdown Aturan & Tampilan Bersebelahan -->
+            <div style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px;">
+              <div style="flex:1; min-width:255px;">
+                <label for="rekapModeAturanSelect" style="display:block; font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px;">
                   1. Aturan Perhitungan Nilai Jadi (N)
-                </div>
-                <div class="rekap-segment-group" role="group" aria-label="Aturan Perhitungan Nilai Jadi">
-                  <button type="button" class="rekap-segment-btn ${matriks.modeAturan === 'MAX_BEST' ? 'active' : ''}"
-                    onclick="ubahModeAturanRekapNilai('MAX_BEST')">
-                    Opsi 1: Nilai Terbaik — Max(Murni, Perbaikan)
-                  </button>
-                  <button type="button" class="rekap-segment-btn ${matriks.modeAturan === 'CAP_KKTP' ? 'active' : ''}"
-                    onclick="ubahModeAturanRekapNilai('CAP_KKTP')">
-                    Opsi 2: Batas Maksimal KKTP (${kktpVal})
-                  </button>
-                  <button type="button" class="rekap-segment-btn ${matriks.modeAturan === 'MANUAL_GURU' ? 'active' : ''}"
-                    onclick="ubahModeAturanRekapNilai('MANUAL_GURU')">
-                    Opsi 3: Olahan Manual Guru
-                  </button>
-                </div>
+                </label>
+                <select id="rekapModeAturanSelect" class="form-control" style="width:100%; padding:7px 10px; font-size:0.82rem; font-weight:700;"
+                  onchange="ubahModeAturanRekapNilai(this.value)">
+                  <option value="MAX_BEST" ${matriks.modeAturan === 'MAX_BEST' ? 'selected' : ''}>Opsi 1: Nilai Terbaik — Max(Murni, Perbaikan)</option>
+                  <option value="CAP_KKTP" ${matriks.modeAturan === 'CAP_KKTP' ? 'selected' : ''}>Opsi 2: Batas Maksimal KKTP (${kktpVal})</option>
+                  <option value="MANUAL_GURU" ${matriks.modeAturan === 'MANUAL_GURU' ? 'selected' : ''}>Opsi 3: Olahan Manual Guru</option>
+                </select>
               </div>
 
-              <div>
-                <div style="font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px;">
+              <div style="flex:1; min-width:240px;">
+                <label for="rekapViewModeSelect" style="display:block; font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px;">
                   2. Filter Tampilan Tabel
-                </div>
-                <div class="rekap-segment-group" role="group" aria-label="Filter Tampilan Tabel">
-                  <button type="button" class="rekap-segment-btn ${isLengkap ? 'active' : ''}"
-                    onclick="ubahViewModeRekapNilai('LENGKAP')">
-                    Mode Lengkap (Murni + Perbaikan + Jadi)
-                  </button>
-                  <button type="button" class="rekap-segment-btn ${!isLengkap ? 'active' : ''}"
-                    onclick="ubahViewModeRekapNilai('RINGKAS')">
-                    Mode Ringkas (Nilai Jadi Saja)
-                  </button>
-                </div>
+                </label>
+                <select id="rekapViewModeSelect" class="form-control" style="width:100%; padding:7px 10px; font-size:0.82rem; font-weight:700;"
+                  onchange="ubahViewModeRekapNilai(this.value)">
+                  <option value="LENGKAP" ${isLengkap ? 'selected' : ''}>Mode Lengkap (Murni + Perbaikan + Jadi)</option>
+                  <option value="RINGKAS" ${!isLengkap ? 'selected' : ''}>Mode Ringkas (Nilai Jadi Saja)</option>
+                </select>
               </div>
             </div>
 
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+            <!-- Baris 2: Baris Tombol Aksi Utama -->
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSimpanRekapNilai"
+                ${rekapUiState.saving ? 'disabled' : ''} onclick="simpanRekapNilaiOlahanKeServer()">
+                ${rekapUiState.saving ? '⏳ Menyimpan...' : '💾 Simpan Olahan Nilai'}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnSyncMurniRekap"
+                ${rekapUiState.syncingMurni ? 'disabled' : ''} onclick="sinkronkanNilaiMurniRekapNilai()">
+                ${rekapUiState.syncingMurni ? '⏳ Menyinkronkan...' : '🔄 Sinkronkan Nilai Murni Terbaru'}
+              </button>
+              <button type="button" class="btn btn-success btn-sm" onclick="unduhExcelRekapNilai()">
+                📥 Unduh Excel Rekap Nilai
+              </button>
+              <button type="button" class="btn btn-warning btn-sm" onclick="cetakRekapNilai()">
+                🖨 Cetak Rekap
+              </button>
+            </div>
+
+            <!-- Baris 3: Baris Pencarian & Filter Status Menempel Tepat di Atas Tabel -->
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:10px; border-top:1px dashed #cbd5e1;">
               <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-                <input type="text" id="rekapSearchInput" class="form-control" style="width:210px; padding:6px 10px; font-size:0.82rem;"
-                  placeholder="🔍 Cari nama / no. absen..." value="${escapeHtml(rekapUiState.searchQuery)}"
+                <input type="text"
+                  id="rekapSearchInput"
+                  name="rekap_filter_search_query"
+                  class="form-control"
+                  style="width:255px; padding:6px 10px; font-size:0.82rem;"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  readonly
+                  onfocus="this.removeAttribute('readonly')"
+                  placeholder="🔍 Cari Absen / NISN / Nama..."
+                  value="${escapeHtml(rekapUiState.searchQuery)}"
                   oninput="onFilterRekapNilaiChange()" />
                 <select id="rekapStatusFilter" class="form-control" style="width:auto; padding:6px 10px; font-size:0.82rem; font-weight:700;"
                   onchange="onFilterRekapNilaiChange()">
@@ -3932,22 +3840,8 @@
                   <option value="TUNTAS" ${rekapUiState.statusFilter === 'TUNTAS' ? 'selected' : ''}>Sudah Tuntas</option>
                 </select>
               </div>
-
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnSimpanRekapNilai"
-                  ${rekapUiState.saving ? 'disabled' : ''} onclick="simpanRekapNilaiOlahanKeServer()">
-                  ${rekapUiState.saving ? '⏳ Menyimpan...' : '💾 Simpan Olahan Nilai'}
-                </button>
-                <button type="button" class="btn btn-outline btn-sm" id="btnSyncMurniRekap"
-                  ${rekapUiState.syncingMurni ? 'disabled' : ''} onclick="sinkronkanNilaiMurniRekapNilai()">
-                  ${rekapUiState.syncingMurni ? '⏳ Menyinkronkan...' : '🔄 Sinkronkan Nilai Murni Terbaru'}
-                </button>
-                <button type="button" class="btn btn-success btn-sm" onclick="unduhExcelRekapNilai()">
-                  📥 Unduh Excel Rekap Nilai
-                </button>
-                <button type="button" class="btn btn-warning btn-sm" onclick="cetakRekapNilai()">
-                  🖨 Cetak Rekap
-                </button>
+              <div style="font-size:0.75rem; color:var(--muted);">
+                Ketik angka <strong>Absen / NISN</strong> (pencocokan tepat) atau <strong>Nama</strong> peserta
               </div>
             </div>
           </div>
@@ -3958,6 +3852,7 @@
               <thead>
                 <tr>
                   <th rowspan="2" class="rekap-sticky-no">No</th>
+                  <th rowspan="2" class="rekap-sticky-nisn" style="min-width:105px;">NISN</th>
                   <th rowspan="2" class="rekap-sticky-nama">Nama Peserta Didik</th>
                   ${thGroupMapelHtml}
                   <th rowspan="2" style="background:#b45309; min-width:86px;">Jumlah<br>Olahan</th>
@@ -3968,12 +3863,12 @@
                   ${thSubMapelHtml}
                 </tr>
               </thead>
-              <tbody>
+              <tbody id="rekapMatrixTbody">
                 ${tbodyHtml}
               </tbody>
               <tfoot>
                 <tr class="rekap-tfoot-row">
-                  <td colspan="2" class="rekap-sticky-no" style="text-align:right; padding-right:12px;">RATA-RATA KELAS</td>
+                  <td colspan="3" class="rekap-sticky-no" style="text-align:right; padding-right:12px;">RATA-RATA KELAS</td>
                   ${tfootCellsHtml}
                   <td>—</td>
                   <td style="color:var(--primary-dark);">${avgKelasStr}</td>
@@ -3984,6 +3879,16 @@
           </div>
         </div>
       `;
+
+      // Cegah pengisian otomatis NIP oleh pengelola sandi browser saat query kosong
+      if (!rekapUiState.searchQuery) {
+        setTimeout(() => {
+          const inp = document.getElementById('rekapSearchInput');
+          if (inp && document.activeElement !== inp && !rekapUiState.searchQuery) {
+            inp.value = '';
+          }
+        }, 40);
+      }
     }
 
     function unduhExcelRekapNilai() {
@@ -4002,8 +3907,8 @@
         []
       ];
 
-      const rowHead1 = ['No. Absen', 'Nama Peserta Didik'];
-      const rowHead2 = ['', ''];
+      const rowHead1 = ['No. Absen', 'NISN', 'Nama Peserta Didik'];
+      const rowHead2 = ['', '', ''];
 
       mapelList.forEach(mp => {
         if (isLengkap) {
@@ -4020,7 +3925,7 @@
       aoa.push(rowHead1, rowHead2);
 
       (matriks.muridRows || []).forEach(r => {
-        const line = [r.noAbsen, r.nama];
+        const line = [r.noAbsen, r.username || r.nisn || '', r.nama];
         mapelList.forEach(mp => {
           const c = (r.nilaiByMapel && r.nilaiByMapel[mp.nama]) || {};
           if (isLengkap) {
@@ -4042,7 +3947,7 @@
       });
 
       // Baris rata-rata kelas di bawah tabel
-      const footLine = ['', 'RATA-RATA KELAS'];
+      const footLine = ['', '', 'RATA-RATA KELAS'];
       mapelList.forEach(mp => {
         const st = matriks.statistikPerMapel[mp.nama] || {};
         if (isLengkap) {
@@ -4067,7 +3972,6 @@
         XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_Olahan');
         XLSX.writeFile(wb, fileName);
       } else {
-        // Fallback jika library CDN sedang offline
         const csvContent = aoa.map(row => row.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
         const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
@@ -4117,6 +4021,7 @@
         return `
           <tr>
             <td style="border:1px solid #334155; padding:4px; text-align:center;">${escapeHtml(r.noAbsen)}</td>
+            <td style="border:1px solid #334155; padding:4px; text-align:center; font-family:monospace;">${escapeHtml(r.username || r.nisn || '-')}</td>
             <td style="border:1px solid #334155; padding:4px 6px;">${escapeHtml(r.nama)}</td>
             ${cols}
             <td style="border:1px solid #334155; padding:4px; text-align:center; font-weight:700;">${r.mapelTerisi > 0 ? r.jumlahOlahan.toFixed(1) : '-'}</td>
@@ -4146,6 +4051,7 @@
             <thead>
               <tr>
                 <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">No</th>
+                <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">NISN</th>
                 <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0; text-align:left;">Nama Peserta Didik</th>
                 ${thGroup}
                 <th rowspan="2" style="border:1px solid #334155; padding:5px; background:#e2e8f0;">Jumlah</th>
@@ -4852,20 +4758,32 @@
 
     function getProgresSoalMuridUntukMonitor(noAbsen, mapel) {
       const d = proctorState.data;
-      if (!d) return { totalSoal: 0, sudahCount: 0, raguCount: 0, belumCount: 0, detailNomor: [] };
+      if (!d) return { totalSoal: 0, sudahCount: 0, raguCount: 0, belumCount: 0, hasDraftAktif: false, detailNomor: [] };
 
-      const rec = (d.hasilList || []).find(h => h.mapel === mapel && String(h.noAbsen) === String(noAbsen));
+      const targetMapel = String(mapel || '').trim();
+      const targetAbsen = String(noAbsen || '').trim();
+
+      // Hanya baca baris yang sedang berlangsung (DRAFT_AKTIF) pada sesi aktif saat ini
+      const draftMatches = (d.hasilList || []).filter(h =>
+        String(h.mapel || '').trim() === targetMapel &&
+        String(h.noAbsen || '').trim() === targetAbsen &&
+        String(h.status || '').trim().toUpperCase() === 'DRAFT_AKTIF'
+      );
+      const rec = draftMatches.length > 0 ? draftMatches[draftMatches.length - 1] : null;
+
       if (rec && rec.progresSoal && Array.isArray(rec.progresSoal.detailNomor)) {
-        return rec.progresSoal;
+        return Object.assign({}, rec.progresSoal, { hasDraftAktif: true });
       }
 
-      const soalMapel = (d.soalList || []).filter(s => s.mapel === mapel).sort((a, b) => a.no - b.no);
+      // Jika belum ada DRAFT_AKTIF (status Stand-by), seluruh nomor tampil abu-abu (Belum: N, Sudah: 0)
+      const soalMapel = (d.soalList || []).filter(s => String(s.mapel || '').trim() === targetMapel).sort((a, b) => a.no - b.no);
       const detailNomor = soalMapel.map(s => ({ no: s.no, status: 'belum' }));
       return {
         totalSoal: detailNomor.length,
         sudahCount: 0,
         raguCount: 0,
         belumCount: detailNomor.length,
+        hasDraftAktif: false,
         sudahList: [],
         raguList: [],
         belumList: detailNomor.map(x => x.no),
@@ -4882,15 +4800,16 @@
       const prog = getProgresSoalMuridUntukMonitor(noAbsen, mapel);
       const pop = pastikanElemenProctorGridCallout();
       const isPinned = Boolean(proctorState.gridCallout && proctorState.gridCallout.pinned);
+      const statusSesiLabel = prog.hasDraftAktif ? 'Sedang Mengerjakan' : 'Stand-by (Belum Mulai)';
 
       const gridBoxesHtml = prog.detailNomor.length > 0
         ? prog.detailNomor.map(item => {
-            const cls = item.status === 'sudah'
+            const cls = (prog.hasDraftAktif && item.status === 'sudah')
               ? 'num-sudah'
-              : (item.status === 'ragu' ? 'num-ragu' : 'num-belum');
-            const titleText = item.status === 'sudah'
+              : ((prog.hasDraftAktif && item.status === 'ragu') ? 'num-ragu' : 'num-belum');
+            const titleText = (prog.hasDraftAktif && item.status === 'sudah')
               ? 'Sudah Dijawab'
-              : (item.status === 'ragu' ? 'Ragu-Ragu' : 'Belum Dikerjakan');
+              : ((prog.hasDraftAktif && item.status === 'ragu') ? 'Ragu-Ragu' : 'Belum Dikerjakan');
             return `<div class="callout-num-box ${cls}" title="Soal No. ${item.no}: ${titleText}">${item.no}</div>`;
           }).join('')
         : '<div style="grid-column:1/-1; text-align:center; font-size:0.78rem; color:var(--muted); padding:8px 0;">Belum ada butir soal aktif pada mapel ini.</div>';
@@ -4902,7 +4821,7 @@
               ${escapeHtml(murid.noAbsen)}. ${escapeHtml(murid.nama)}
             </div>
             <div style="font-size:0.72rem; color:var(--muted); font-weight:600;">
-              ${escapeHtml(mapel)} • Total ${prog.totalSoal} Soal ${isPinned ? '• 📌 Tersemat' : ''}
+              ${escapeHtml(mapel)} • Total ${prog.totalSoal} Soal • ${statusSesiLabel} ${isPinned ? '• 📌 Tersemat' : ''}
             </div>
           </div>
           <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px; font-size:0.74rem; line-height:1.2;" onclick="tutupProctorGridCallout(true)" title="Tutup">✕</button>
@@ -4911,9 +4830,9 @@
         <div class="callout-num-grid">${gridBoxesHtml}</div>
 
         <div class="callout-legend">
-          <span><i class="callout-dot" style="background:#16a34a;"></i>Sudah (${prog.sudahCount})</span>
-          <span><i class="callout-dot" style="background:#f59e0b;"></i>Ragu (${prog.raguCount})</span>
-          <span><i class="callout-dot" style="background:#cbd5e1;"></i>Belum (${prog.belumCount})</span>
+          <span><i class="callout-dot" style="background:#16a34a;"></i>Sudah (${prog.hasDraftAktif ? prog.sudahCount : 0})</span>
+          <span><i class="callout-dot" style="background:#f59e0b;"></i>Ragu (${prog.hasDraftAktif ? prog.raguCount : 0})</span>
+          <span><i class="callout-dot" style="background:#cbd5e1;"></i>Belum (${prog.hasDraftAktif ? prog.belumCount : prog.totalSoal})</span>
         </div>
       `;
 
@@ -5011,9 +4930,9 @@
       const isPerbaikan = isSesiPerbaikanItem(item);
       const label = String((item && item.sesiUjian) || (isPerbaikan ? 'Perbaikan 1' : 'Ujian Utama')).trim();
       if (isPerbaikan) {
-        return `<span class="badge" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:0.7rem; padding:2px 7px; font-weight:800; white-space:nowrap;">${escapeHtml(label)}</span>`;
+        return `<span data-sesi-badge="1" data-sesi-badge-injected="1" class="badge" style="display:inline-flex; align-items:center; gap:3px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:0.7rem; padding:2px 7px; font-weight:800; white-space:nowrap;">${escapeHtml(label)}</span>`;
       }
-      return `<span class="badge" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; font-size:0.7rem; padding:2px 7px; font-weight:800; white-space:nowrap;">${escapeHtml(label)}</span>`;
+      return `<span data-sesi-badge="1" data-sesi-badge-injected="1" class="badge" style="display:inline-flex; align-items:center; gap:3px; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; font-size:0.7rem; padding:2px 7px; font-weight:800; white-space:nowrap;">${escapeHtml(label)}</span>`;
     }
 
     function filterHasilBySesiProktor(list) {
@@ -5216,23 +5135,30 @@
         recs.forEach((rec, idxRec) => {
           const recMapel = String(rec.mapel || '').trim();
           const safeMapel = escapeJsAttr(recMapel);
-          const prog = (rec.progresSoal && typeof rec.progresSoal === 'object')
-            ? rec.progresSoal
-            : getProgresSoalMuridUntukMonitor(m.noAbsen, recMapel);
+          const isDraftAktif = String(rec.status || '').trim().toUpperCase() === 'DRAFT_AKTIF';
+          const prog = isDraftAktif
+            ? getProgresSoalMuridUntukMonitor(m.noAbsen, recMapel)
+            : ((rec.progresSoal && typeof rec.progresSoal === 'object')
+                ? rec.progresSoal
+                : getProgresSoalMuridUntukMonitor(m.noAbsen, recMapel));
 
-          const progresBadgesHtml = `
-            <div class="progres-pill-group"
-              onmouseenter="hoverProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
-              onmouseleave="jadwalkanTutupProctorGridCallout()">
-              <span class="prog-pill prog-sudah" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Sudah: ${prog.sudahCount || 0}</span>
-              <span class="prog-pill prog-ragu" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Ragu: ${prog.raguCount || 0}</span>
-              <span class="prog-pill prog-belum" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Belum: ${prog.belumCount || 0}</span>
-              <button type="button" class="btn-intip-grid" data-grid-trigger="${escapeHtml(m.noAbsen)}"
-                onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
-                title="Hover atau klik untuk melihat grid status nomor soal">
-                🔲 Intip Grid
-              </button>
-            </div>`;
+          const progresBadgesHtml = isDraftAktif
+            ? `<div class="progres-pill-group"
+                onmouseenter="hoverProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
+                onmouseleave="jadwalkanTutupProctorGridCallout()">
+                <span class="prog-pill prog-sudah" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Sudah: ${prog.sudahCount || 0}</span>
+                <span class="prog-pill prog-ragu" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Ragu: ${prog.raguCount || 0}</span>
+                <span class="prog-pill prog-belum" onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')">Belum: ${prog.belumCount || 0}</span>
+                <button type="button" class="btn-intip-grid" data-grid-trigger="${escapeHtml(m.noAbsen)}"
+                  onclick="togglePinProctorGridCallout(event, '${safeAbsen}', '${safeMapel}')"
+                  title="Hover atau klik untuk melihat grid status nomor soal">
+                  🔲 Intip Grid
+                </button>
+              </div>`
+            : `<div class="progres-pill-group">
+                <span class="prog-pill prog-sudah">Sudah: ${prog.sudahCount || 0}</span>
+                <span class="prog-pill prog-belum">Belum: ${prog.belumCount || 0}</span>
+              </div>`;
 
           const mapelSesiHtml = `
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
@@ -7835,7 +7761,7 @@
         const ljmTargetKey = escapeJsAttr(String(h.rowIndex || h.noAbsen));
 
         return `
-          <tr>
+          <tr data-has-sesi-badge="1">
             <td><strong>${escapeHtml(h.noAbsen)}</strong></td>
             <td>
               <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
