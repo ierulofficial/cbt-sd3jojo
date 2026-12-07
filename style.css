@@ -2893,7 +2893,7 @@
       font-size: 0.74rem;
     }
 
-    /* Sticky kolom No. Absen & Nama Murid di sisi kiri */
+    /* Sticky kolom No. Absen, NISN & Nama Murid di sisi kiri */
     .rekap-sticky-no {
       position: sticky;
       left: 0;
@@ -2903,9 +2903,18 @@
       max-width: 44px;
     }
 
-    .rekap-sticky-nama {
+    .rekap-sticky-nisn {
       position: sticky;
       left: 44px;
+      z-index: 9;
+      background: #ffffff;
+      min-width: 105px;
+      max-width: 105px;
+    }
+
+    .rekap-sticky-nama {
+      position: sticky;
+      left: 149px;
       z-index: 9;
       background: #ffffff;
       text-align: left !important;
@@ -2917,6 +2926,7 @@
     }
 
     .rekap-table thead th.rekap-sticky-no,
+    .rekap-table thead th.rekap-sticky-nisn,
     .rekap-table thead th.rekap-sticky-nama {
       z-index: 15 !important;
     }
@@ -2926,6 +2936,7 @@
     }
 
     .rekap-table tbody tr:hover td.rekap-sticky-no,
+    .rekap-table tbody tr:hover td.rekap-sticky-nisn,
     .rekap-table tbody tr:hover td.rekap-sticky-nama {
       background-color: #f1f5f9;
     }
